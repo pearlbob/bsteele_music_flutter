@@ -48,7 +48,7 @@ List<String?> _majorPentatonicHalfStepLabels = [
   '2', //  2
   null,
   null,
-  '3', //  4
+  '4', //  5
   null,
   '5', // 7
   null,
@@ -500,7 +500,9 @@ class ImprovPainter extends CustomPainter {
       ..strokeWidth = 4;
     const double radius = 50;
 
-    const double xOff = 100;
+    const double xOff = 70;
+    const double scaleOff = xOff;
+    const double pentatonicOff = scaleOff + _measureWidth / 2;
     const double yOff = 70;
     bool repeatRequired = _chordCols.isNotEmpty && _chordCols.first?.scaleChord != _chordCols.last?.scaleChord;
 
@@ -511,7 +513,7 @@ class ImprovPainter extends CustomPainter {
         continue;
       }
 
-      final Offset offset = Offset(xOff + 2 * radius + c * _measureWidth, _defaultChordFontSize);
+      final Offset offset = Offset(xOff + _measureWidth + 2 * radius + c * _measureWidth, _defaultChordFontSize);
       _textPaint(
         canvas,
         size,
@@ -526,11 +528,15 @@ class ImprovPainter extends CustomPainter {
       );
     }
     {
-      final Offset offset = Offset(xOff / 2, _defaultChordFontSize);
+      final Offset offset = Offset(scaleOff, _defaultChordFontSize);
+      _textPaint(canvas, size, 'scale', offset, centered: true);
+    }
+    {
+      final Offset offset = Offset(pentatonicOff, _defaultChordFontSize);
       _textPaint(canvas, size, 'penta', offset, centered: true);
     }
     if (repeatRequired) {
-      final Offset offset = Offset(xOff + 2 * radius + _chordCols.length * _measureWidth, _defaultChordFontSize);
+      final Offset offset = Offset(xOff + 2 * radius + (_chordCols.length + 1) * _measureWidth, _defaultChordFontSize);
       _textPaint(canvas, size, 'repeat', offset, centered: true);
     }
 
@@ -538,26 +544,48 @@ class ImprovPainter extends CustomPainter {
 
     //  left side scale
     {
-      bool majorNumbers = _selectedMode.isMajor;
-      bool minorNumbers = _selectedMode.isMinor;
+      if (_selectedMode.isMajor) {
+        for (int i = 0; i < MusicConstants.notesPerScale; i++) {
+          final int modeStep = _selectedMode.halfStep + i;
+          ScaleNote scaleNote = _selectedKey.getMajorScaleByNote(modeStep);
+          final int halfStep = _selectedKey.getMajorScaleHalfStepsByNote(modeStep);
+          Offset offset = Offset(scaleOff, yOff + radius + halfStep * _rowHeight);
+          brush.color = scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
+          canvas.drawCircle(offset, 0.5 * radius, brush);
+          _textPaint(canvas, size, '${i + 1} $scaleNote', offset, centered: true);
+        }
+      } else {
+        for (int i = 0; i < MusicConstants.notesPerScale; i++) {
+          final int modeIndex = _selectedMode.halfStep + i;
+          ScaleNote scaleNote = _selectedKey.getMinorScaleByNote(modeIndex);
+          final int halfStep = _selectedKey.getMinorScaleHalfStepsByNote(modeIndex);
+          Offset offset = Offset(scaleOff, yOff + radius + halfStep * _rowHeight);
+          brush.color = scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
+          canvas.drawCircle(offset, 0.5 * radius, brush);
+          _textPaint(canvas, size, '${i + 1} $scaleNote', offset, centered: true);
+        }
+      }
+    }
 
-      if (majorNumbers) {
+    //  left side pentatonic scale
+    {
+      if (_selectedMode.isMajor) {
         for (int i = 0; i < _majorPentatonicHalfStepLabels.length; i++) {
           String? s = _majorPentatonicHalfStepLabels[i];
           if (s != null) {
             ScaleNote scaleNote = _selectedKey.getKeyScaleNoteByHalfStep(i);
-            Offset offset = Offset(xOff / 2, yOff + radius + i * _rowHeight);
+            Offset offset = Offset(pentatonicOff, yOff + radius + i * _rowHeight);
             brush.color = scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
             canvas.drawCircle(offset, 0.5 * radius, brush);
             _textPaint(canvas, size, '$s $scaleNote', offset, centered: true);
           }
         }
-      } else if (minorNumbers) {
+      } else {
         for (int i = 0; i < _minorPentatonicHalfStepLabels.length; i++) {
           String? s = _minorPentatonicHalfStepLabels[i];
           if (s != null) {
             ScaleNote scaleNote = _selectedKey.getKeyScaleNoteByHalfStep(i);
-            Offset offset = Offset(xOff / 2, yOff + radius + i * _rowHeight);
+            Offset offset = Offset(pentatonicOff, yOff + radius + i * _rowHeight);
             brush.color = scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
             canvas.drawCircle(offset, 0.5 * radius, brush);
             _textPaint(canvas, size, '$s $scaleNote', offset, centered: true);
@@ -568,8 +596,9 @@ class ImprovPainter extends CustomPainter {
 
     //  vertical bars between measures
     canvas.drawLine(
-      Offset(xOff + radius / 2, yOff),
-      Offset(xOff + radius / 2, yOff + _rowHeight * MusicConstants.halfStepsPerOctave),
+      Offset(xOff + _measureWidth, yOff),
+      Offset(xOff + _measureWidth, yOff + _rowHeight * MusicConstants.halfStepsPerOctave
+      + radius),
       verticalBrush,
     );
     for (int c = 0; c < _chordCols.length; c++) {
@@ -577,17 +606,20 @@ class ImprovPainter extends CustomPainter {
         continue;
       }
       canvas.drawLine(
-        Offset(xOff + radius + c * _measureWidth + radius, yOff),
-        Offset(xOff + radius + c * _measureWidth + radius, yOff + _rowHeight * MusicConstants.halfStepsPerOctave),
+        Offset(xOff + _measureWidth + radius + c * _measureWidth + radius, yOff),
+        Offset(
+          xOff + _measureWidth + radius + c * _measureWidth + radius,
+          yOff + _rowHeight * MusicConstants.halfStepsPerOctave + radius,
+        ),
         verticalBrush,
       );
     }
     //  draw line between the last and the repeat
     if (_chordCols.length > 1 && _chordCols.first != _chordCols.last) {
       canvas.drawLine(
-        Offset(xOff + radius + (_chordCols.length - 0.5) * _measureWidth + radius, yOff),
+        Offset(xOff + _measureWidth + radius + (_chordCols.length - 0.5) * _measureWidth + radius, yOff),
         Offset(
-          xOff + radius + (_chordCols.length - 0.5) * _measureWidth + radius,
+          xOff + _measureWidth + radius + (_chordCols.length - 0.5) * _measureWidth + radius,
           yOff + _rowHeight * MusicConstants.halfStepsPerOctave,
         ),
         verticalBrush,
@@ -599,7 +631,10 @@ class ImprovPainter extends CustomPainter {
       for (int c = 0; c < _chordCols.length; c++) {
         ScaleNote? scaleNote = _scaleNoteGrid.get(r, c);
         if (scaleNote != null) {
-          final Offset offset = Offset(xOff + radius + c * _measureWidth + radius, yOff + r * _rowHeight + radius);
+          final Offset offset = Offset(
+            xOff + _measureWidth + radius + c * _measureWidth + radius,
+            yOff + r * _rowHeight + radius,
+          );
           brush.color = scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
 
           //  find the next use of the scale note
@@ -622,7 +657,11 @@ class ImprovPainter extends CustomPainter {
             for (int nextR = 0; nextR < MusicConstants.halfStepsPerOctave; nextR++) {
               ScaleNote? nextScaleNote = _scaleNoteGrid.get(nextR, nextC);
               if (scaleNote == nextScaleNote) {
-                canvas.drawLine(offset, Offset(xOff + nextX, yOff + nextR * _rowHeight + radius), brush);
+                canvas.drawLine(
+                  offset,
+                  Offset(xOff + _measureWidth + nextX, yOff + nextR * _rowHeight + radius),
+                  brush,
+                );
               }
             }
           }
@@ -635,7 +674,10 @@ class ImprovPainter extends CustomPainter {
       for (int c = 0; c < _chordCols.length; c++) {
         ScaleNote? scaleNote = _scaleNoteGrid.get(r, c);
         if (scaleNote != null) {
-          final Offset offset = Offset(xOff + radius + c * _measureWidth + radius, yOff + r * _rowHeight + radius);
+          final Offset offset = Offset(
+            xOff + _measureWidth + radius + c * _measureWidth + radius,
+            yOff + r * _rowHeight + radius,
+          );
           brush.color = scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
           canvas.drawCircle(offset, radius, brush);
 
@@ -662,7 +704,7 @@ class ImprovPainter extends CustomPainter {
         ScaleNote? scaleNote = _scaleNoteGrid.get(r, c);
         if (scaleNote != null) {
           final Offset offset = Offset(
-            xOff + radius + _chordCols.length * _measureWidth + radius,
+            xOff + _measureWidth + radius + _chordCols.length * _measureWidth + radius,
             yOff + r * _rowHeight + radius,
           );
           brush.color = scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];

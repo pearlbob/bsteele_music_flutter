@@ -11,7 +11,7 @@ import 'package:bsteele_music_lib/songs/time_signature.dart';
 import 'package:bsteele_music_flutter/app/app.dart';
 import 'package:bsteele_music_flutter/bass_study_tool/sheetMusicPainter.dart';
 import 'package:bsteele_music_flutter/bass_study_tool/sheetNote.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const bool _debug = false; // kDebugMode false
 const double _chordFontSize = 24;

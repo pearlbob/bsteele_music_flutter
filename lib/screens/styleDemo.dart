@@ -4,7 +4,7 @@ import 'package:bsteele_music_flutter/util/nullWidget.dart';
 import 'package:bsteele_music_lib/songs/section.dart';
 import 'package:bsteele_music_lib/songs/section_version.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Show some data about the app and it's environment.
 class StyleDemo extends StatefulWidget {

@@ -41,6 +41,7 @@ dependencies:
   string_similarity:
   package_info_plus:
   gamepads:
+  material_ui:
   bsteele_music_lib:
     path: ../bsteeleMusicLib/bsteele_music_lib
   searchlight: ^0.2.3

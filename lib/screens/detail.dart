@@ -20,7 +20,7 @@ import 'package:bsteele_music_lib/songs/scale_note.dart';
 import 'package:bsteele_music_lib/songs/time_signature.dart';
 import 'package:bsteele_music_lib/util/util.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 final _black = Paint()..color = Colors.black;

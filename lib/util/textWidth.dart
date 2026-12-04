@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 double textWidth(BuildContext context, TextStyle style, String text) {
   return (TextPainter(

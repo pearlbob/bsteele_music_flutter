@@ -14,7 +14,6 @@ import 'package:bsteele_music_lib/songs/measure.dart';
 import 'package:bsteele_music_lib/songs/mode.dart';
 import 'package:bsteele_music_lib/songs/music_constants.dart';
 import 'package:bsteele_music_lib/songs/phrase.dart';
-import 'package:bsteele_music_lib/songs/pitch.dart';
 import 'package:bsteele_music_lib/songs/scale_note.dart';
 import 'package:bsteele_music_lib/util/util.dart';
 import 'package:flutter_test/flutter_test.dart';

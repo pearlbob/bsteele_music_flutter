@@ -6,7 +6,7 @@ import 'package:bsteele_music_lib/songs/chord.dart';
 import 'package:bsteele_music_lib/songs/music_constants.dart';
 import 'package:bsteele_music_lib/songs/pitch.dart';
 import 'package:enum_to_string/enum_to_string.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'sheetMusicFontParameters.dart';
 

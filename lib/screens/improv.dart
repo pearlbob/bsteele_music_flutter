@@ -2,6 +2,7 @@ import 'package:bsteele_music_flutter/app/app_theme.dart';
 import 'package:bsteele_music_lib/app_logger.dart';
 import 'package:bsteele_music_lib/grid.dart';
 import 'package:bsteele_music_lib/songs/chord.dart';
+import 'package:bsteele_music_lib/songs/chord_component.dart';
 import 'package:bsteele_music_lib/songs/key.dart' as musical_key;
 import 'package:bsteele_music_lib/songs/measure.dart';
 import 'package:bsteele_music_lib/songs/mode.dart';
@@ -10,7 +11,7 @@ import 'package:bsteele_music_lib/songs/phrase.dart';
 import 'package:bsteele_music_lib/songs/scale_note.dart';
 import 'package:bsteele_music_lib/songs/song_base.dart';
 import 'package:bsteele_music_lib/util/util.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:logger/logger.dart';
 
 import '../app/app.dart';
@@ -42,32 +43,32 @@ const List<String> commonImprovChordProgressions = [
 ];
 
 Phrase _improvPhrase = Phrase([], 0);
-List<String?> _majorPentatonicHalfStepLabels = [
-  '1', //  0
-  null,
-  '2', //  2
+final List<String?> _majorPentatonicHalfStepLabels = [
+  ChordComponent.root.shortName, //  0
   null,
   null,
-  '4', //  5
   null,
-  '5', // 7
+  ChordComponent.third.shortName, // 4
+  ChordComponent.fourth.shortName, //  5
   null,
-  '6', //  9
+  ChordComponent.fifth.shortName, // 7
   null,
-  null, //  11
+  null, //  9
+  null,
+  ChordComponent.seventh.shortName, //  11
 ];
-List<String?> _minorPentatonicHalfStepLabels = [
-  '1', //  0
+final List<String?> _minorPentatonicHalfStepLabels = [
+  ChordComponent.root.shortName, //  0
   null,
+  ChordComponent.second.shortName,
+  ChordComponent.flatThird.shortName, //  3
   null,
-  'b3', //  3
+  ChordComponent.fourth.shortName, //  5
   null,
-  '4', //  5
+  ChordComponent.fifth.shortName, // 7
   null,
-  '5', // 7
-  null,
-  null,
-  'b7', //  10
+  ChordComponent.sixth.shortName, // 9
+  ChordComponent.flatSeventh.shortName, //  10
   null,
 ];
 
@@ -500,9 +501,10 @@ class ImprovPainter extends CustomPainter {
       ..strokeWidth = 4;
     const double radius = 50;
 
-    const double xOff = 70;
-    const double scaleOff = xOff;
-    const double pentatonicOff = scaleOff + _measureWidth / 2;
+    const double xOff = 50;
+    const double pentatonicOff = xOff;
+    const double scaleOff = xOff + _measureWidth / 2;
+    const double chordXOff = scaleOff + _measureWidth / 2;
     const double yOff = 70;
     bool repeatRequired = _chordCols.isNotEmpty && _chordCols.first?.scaleChord != _chordCols.last?.scaleChord;
 
@@ -529,11 +531,11 @@ class ImprovPainter extends CustomPainter {
     }
     {
       final Offset offset = Offset(scaleOff, _defaultChordFontSize);
-      _textPaint(canvas, size, 'scale', offset, centered: true);
+      _textPaint(canvas, size, '+scale', offset, centered: true);
     }
     {
       final Offset offset = Offset(pentatonicOff, _defaultChordFontSize);
-      _textPaint(canvas, size, 'penta', offset, centered: true);
+      _textPaint(canvas, size, 'penta\ntonic', offset, centered: true);
     }
     if (repeatRequired) {
       final Offset offset = Offset(xOff + 2 * radius + (_chordCols.length + 1) * _measureWidth, _defaultChordFontSize);
@@ -542,63 +544,37 @@ class ImprovPainter extends CustomPainter {
 
     logger.log(_logNotes, 'key: $_selectedKey, mode: $_selectedMode');
 
-    //  left side scale
+    //  left side pentatonic scale
     {
-      if (_selectedMode.isMajor) {
-        for (int i = 0; i < MusicConstants.notesPerScale; i++) {
-          final int modeStep = _selectedMode.halfStep + i;
-          ScaleNote scaleNote = _selectedKey.getMajorScaleByNote(modeStep);
-          final int halfStep = _selectedKey.getMajorScaleHalfStepsByNote(modeStep);
-          Offset offset = Offset(scaleOff, yOff + radius + halfStep * _rowHeight);
-          brush.color = scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
-          canvas.drawCircle(offset, 0.5 * radius, brush);
-          _textPaint(canvas, size, '${i + 1} $scaleNote', offset, centered: true);
-        }
-      } else {
-        for (int i = 0; i < MusicConstants.notesPerScale; i++) {
-          final int modeIndex = _selectedMode.halfStep + i;
-          ScaleNote scaleNote = _selectedKey.getMinorScaleByNote(modeIndex);
-          final int halfStep = _selectedKey.getMinorScaleHalfStepsByNote(modeIndex);
-          Offset offset = Offset(scaleOff, yOff + radius + halfStep * _rowHeight);
-          brush.color = scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
-          canvas.drawCircle(offset, 0.5 * radius, brush);
-          _textPaint(canvas, size, '${i + 1} $scaleNote', offset, centered: true);
-        }
+      for (final ChordComponent component
+          in (_selectedMode.isMajor ? PentatonicScale.major : PentatonicScale.minor).degrees) {
+        final ScaleNote scaleNote = _selectedKey.getKeyScaleNoteByHalfStep(component.halfSteps);
+        Offset offset = Offset(pentatonicOff, yOff + radius + component.halfSteps * _rowHeight);
+        brush.color = scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
+        canvas.drawCircle(offset, 0.5 * radius, brush);
+        _textPaint(canvas, size, '${component.scaleNumber} $scaleNote', offset, centered: true);
       }
     }
 
-    //  left side pentatonic scale
+    //  left side scale additions
+    //  don't include pentatonics
     {
-      if (_selectedMode.isMajor) {
-        for (int i = 0; i < _majorPentatonicHalfStepLabels.length; i++) {
-          String? s = _majorPentatonicHalfStepLabels[i];
-          if (s != null) {
-            ScaleNote scaleNote = _selectedKey.getKeyScaleNoteByHalfStep(i);
-            Offset offset = Offset(pentatonicOff, yOff + radius + i * _rowHeight);
-            brush.color = scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
-            canvas.drawCircle(offset, 0.5 * radius, brush);
-            _textPaint(canvas, size, '$s $scaleNote', offset, centered: true);
-          }
-        }
-      } else {
-        for (int i = 0; i < _minorPentatonicHalfStepLabels.length; i++) {
-          String? s = _minorPentatonicHalfStepLabels[i];
-          if (s != null) {
-            ScaleNote scaleNote = _selectedKey.getKeyScaleNoteByHalfStep(i);
-            Offset offset = Offset(pentatonicOff, yOff + radius + i * _rowHeight);
-            brush.color = scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
-            canvas.drawCircle(offset, 0.5 * radius, brush);
-            _textPaint(canvas, size, '$s $scaleNote', offset, centered: true);
-          }
-        }
+      PentatonicScale pentatonicScale = _selectedMode.isMajor ? PentatonicScale.major : PentatonicScale.minor;
+      for (final ChordComponent component in _selectedMode.chordComponents) {
+        if (pentatonicScale.degrees.contains(component)) continue;
+
+        final ScaleNote scaleNote = _selectedKey.getKeyScaleNoteByHalfStep(component.halfSteps);
+        Offset offset = Offset(scaleOff, yOff + radius + component.halfSteps * _rowHeight);
+        brush.color = scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
+        canvas.drawCircle(offset, 0.5 * radius, brush);
+        _textPaint(canvas, size, '${component.scaleNumber} $scaleNote', offset, centered: true);
       }
     }
 
     //  vertical bars between measures
     canvas.drawLine(
       Offset(xOff + _measureWidth, yOff),
-      Offset(xOff + _measureWidth, yOff + _rowHeight * MusicConstants.halfStepsPerOctave
-      + radius),
+      Offset(xOff + _measureWidth, yOff + _rowHeight * MusicConstants.halfStepsPerOctave + radius),
       verticalBrush,
     );
     for (int c = 0; c < _chordCols.length; c++) {
@@ -736,6 +712,7 @@ class ImprovPainter extends CustomPainter {
     final textPainter = TextPainter(
       text: textSpan,
       textDirection: TextDirection.ltr, // Text direction is required
+      // maxLines: 2,
     );
 
     textPainter.layout(

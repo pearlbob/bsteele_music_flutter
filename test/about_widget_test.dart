@@ -8,7 +8,7 @@
 import 'package:bsteele_music_lib/app_logger.dart';
 import 'package:bsteele_music_flutter/main.dart';
 import 'package:bsteele_music_flutter/screens/about.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
 import 'package:package_info_plus/package_info_plus.dart';

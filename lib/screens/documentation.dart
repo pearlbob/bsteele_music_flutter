@@ -1,7 +1,7 @@
 import 'package:bsteele_music_flutter/app/app.dart';
 import 'package:bsteele_music_lib/app_logger.dart';
 import 'package:bsteele_music_lib/songs/chord_descriptor.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart' as md;
 
 const _fontSize = 44.0;

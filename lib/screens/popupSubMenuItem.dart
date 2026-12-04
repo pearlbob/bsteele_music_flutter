@@ -1,5 +1,5 @@
 import 'package:bsteele_music_lib/songs/song_metadata.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 typedef LabelFunction<T> = String Function(T value);
 

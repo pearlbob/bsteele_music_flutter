@@ -1,7 +1,7 @@
 import 'package:bsteele_music_flutter/util/song_update_service.dart';
 import 'package:bsteele_music_lib/app_logger.dart';
 import 'package:bsteele_music_lib/songs/key.dart' as musical_key;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _TextFieldFinder extends MatchFinder {

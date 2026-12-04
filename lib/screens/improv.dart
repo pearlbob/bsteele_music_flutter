@@ -19,10 +19,12 @@ import '../app/app.dart';
 const Level _logTextEntry = Level.debug;
 const Level _logNotes = Level.debug;
 const Level _logProgression = Level.debug;
+
 const List<String> commonImprovChordProgressions = [
   'I IV',
   'I V',
   'I IV V I',
+  'I IV v I',
   'V vi',
   'ii V',
   'I V vi IV', //	Extremely popular in upbeat pop, rock, and EDM.
@@ -43,39 +45,11 @@ const List<String> commonImprovChordProgressions = [
 ];
 
 Phrase _improvPhrase = Phrase([], 0);
-final List<String?> _majorPentatonicHalfStepLabels = [
-  ChordComponent.root.shortName, //  0
-  null,
-  null,
-  null,
-  ChordComponent.third.shortName, // 4
-  ChordComponent.fourth.shortName, //  5
-  null,
-  ChordComponent.fifth.shortName, // 7
-  null,
-  null, //  9
-  null,
-  ChordComponent.seventh.shortName, //  11
-];
-final List<String?> _minorPentatonicHalfStepLabels = [
-  ChordComponent.root.shortName, //  0
-  null,
-  ChordComponent.second.shortName,
-  ChordComponent.flatThird.shortName, //  3
-  null,
-  ChordComponent.fourth.shortName, //  5
-  null,
-  ChordComponent.fifth.shortName, // 7
-  null,
-  ChordComponent.sixth.shortName, // 9
-  ChordComponent.flatSeventh.shortName, //  10
-  null,
-];
 
 Mode _selectedMode = Mode.mixolydian;
 musical_key.MajorKey _selectedKey = musical_key.MajorKey.C;
 String? _selectedProgression;
-const double _defaultChordFontSize = 18;
+const double _defaultChordFontSize = 22;
 int _beatsPerBar = 4;
 const double _rowHeight = 40;
 const double _measureWidth = 150;
@@ -396,16 +370,17 @@ class ImprovState extends State<Improv> {
     logger.log(_logProgression, '     majorDiatonics: ${majorDiatonics.map((e) => e.halfStep)}');
     logger.log(
       _logProgression,
-      '     progression+mode: ${progression.map((e) => (e.halfStep + _selectedMode.halfStep) % MusicConstants.halfStepsPerOctave)}',
+      '     progression: ${progression.map((e) => e.halfStep % MusicConstants.halfStepsPerOctave)}',
     );
     logger.log(
       _logProgression,
-      '     chords: ${progression.map((e) => _selectedKey.getKeyScaleNoteByHalfStep(e.halfStep + _selectedMode.halfStep))}',
+      '     chords: ${progression.map((e) => _selectedKey.getKeyScaleNoteByHalfStep(e.halfStep))}',
     );
     StringBuffer sb = StringBuffer();
     for (Diatonic diatonic in progression) {
       if (sb.isNotEmpty) sb.write(' ');
-      sb.write(_selectedKey.getKeyScaleNoteByHalfStep(diatonic.halfStep + _selectedMode.halfStep).toString());
+      sb.write(_selectedKey.getKeyScaleNoteByHalfStep(diatonic.halfStep).toString());
+      if ( diatonic.isMinor()) sb.write('m');
     }
     if (sb.isNotEmpty) {
       improvEntryController.text = sb.toString();

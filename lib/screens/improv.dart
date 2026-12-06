@@ -20,29 +20,15 @@ const Level _logTextEntry = Level.debug;
 const Level _logNotes = Level.debug;
 const Level _logProgression = Level.debug;
 
-const List<String> commonImprovChordProgressions = [
-  'I IV',
-  'I V',
-  'I IV V I',
-  'I IV v I',
-  'V vi',
-  'ii V',
-  'I V vi IV', //	Extremely popular in upbeat pop, rock, and EDM.
-  'vi IV I V', //	Often used for a more emotional or cinematic feel.
-  'I IV V', //	The classic backbone of early rock, blues, and folk music.
-  'ii V I', //	A signature, smooth progression widely used in jazz and neo-soul.
-  'I IV V V',
-  'I I IV V',
-  'I IV I V',
-  'I IV V IV',
-
-  'I vi IV V',
-  'I vi ii V',
-  'vi ii V I',
-  'i VII VI V',
-  'i III iv VI',
-  'i III IV VI',
-];
+const Map<Mode, List<String>> modeProgressions = {
+  .ionian: ['I IV V I', 'I V vi IV', 'ii V I ', 'I vi IV V', 'V vi'],
+  .dorian: ['i IV', 'i IV v i', 'i III IV', 'i VII'],
+  .phrygian: ['i II', 'i II i vii', 'i II III II', 'i iv III II'],
+  .lydian: ['I'],
+  .mixolydian: ['I IV V I'],
+  .aeolian: ['i II'],
+  .locrian: ['i II'],
+};
 
 Phrase _improvPhrase = Phrase([], 0);
 
@@ -169,17 +155,17 @@ class ImprovState extends State<Improv> {
       }
     }
 
-    _progressionDropDownMenuList = [];
+    List<DropdownMenuItem<String>> _progressionDropDownMenuList = [];
     {
-      for (String prog in commonImprovChordProgressions) {
+      for (String progression in modeProgressions[_selectedMode]!) {
         _progressionDropDownMenuList.add(
           appDropdownMenuItem<String>(
-            value: prog,
+            value: progression,
             child: AppWrap(
               children: [
                 SizedBox(
                   width: 9 * _defaultChordFontSize, //  max width of chars expected
-                  child: Text(prog, style: _chordTextStyle, softWrap: false, textAlign: TextAlign.left),
+                  child: Text(progression, style: _chordTextStyle, softWrap: false, textAlign: TextAlign.left),
                 ),
               ],
             ),
@@ -278,6 +264,7 @@ class ImprovState extends State<Improv> {
                             if (value != null) {
                               setState(() {
                                 _selectedMode = value;
+                                _selectedProgression = null;
                                 _computeSelectProgression();
                               });
                             }
@@ -358,7 +345,14 @@ class ImprovState extends State<Improv> {
 
   void _computeSelectProgression() {
     if (_selectedProgression == null) return;
-    List<Diatonic> progression = Diatonic.parse(_selectedProgression!);
+    List<Diatonic> progression = [];
+    try {
+      progression = Diatonic.parse(_selectedProgression!);
+    } catch (e) {
+      logger.i('Diatonic.parse error: $e');
+      return;
+    }
+
     if (progression.isEmpty) return;
     logger.log(
       _logProgression,
@@ -380,7 +374,7 @@ class ImprovState extends State<Improv> {
     for (Diatonic diatonic in progression) {
       if (sb.isNotEmpty) sb.write(' ');
       sb.write(_selectedKey.getKeyScaleNoteByHalfStep(diatonic.halfStep).toString());
-      if ( diatonic.isMinor()) sb.write('m');
+      if (diatonic.isMinor()) sb.write('m');
     }
     if (sb.isNotEmpty) {
       improvEntryController.text = sb.toString();
@@ -455,7 +449,6 @@ class ImprovState extends State<Improv> {
   FocusNode improvEntryFocusNode = FocusNode();
 
   List<DropdownMenuItem<musical_key.MajorKey>> _keyDropDownMenuList = [];
-  List<DropdownMenuItem<String>> _progressionDropDownMenuList = [];
 
   final FocusManager focusManager = FocusManager.instance;
   final FocusNode focusNode = FocusNode();
@@ -479,7 +472,7 @@ class ImprovPainter extends CustomPainter {
     const double xOff = 50;
     const double pentatonicOff = xOff;
     const double scaleOff = xOff + _measureWidth / 2;
-    const double chordXOff = scaleOff + _measureWidth / 2;
+    // const double chordXOff = scaleOff + _measureWidth / 2;
     const double yOff = 70;
     bool repeatRequired = _chordCols.isNotEmpty && _chordCols.first?.scaleChord != _chordCols.last?.scaleChord;
 

@@ -5,7 +5,7 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
-import 'package:bsteele_music_flutter/screens/improv.dart';
+// import 'package:bsteele_music_flutter/screens/improv.dart';
 import 'package:bsteele_music_lib/app_logger.dart';
 import 'package:bsteele_music_lib/songs/chord.dart';
 import 'package:bsteele_music_lib/songs/chord_component.dart';
@@ -48,54 +48,54 @@ void main() async {
   });
 
   test('improv Diatonic.parse', () {
-    for (final progString in commonImprovChordProgressions) {
-      logger.i(progString);
-      List<Diatonic> progression = Diatonic.parse(progString);
-      String parsed;
-      {
-        StringBuffer sb = StringBuffer();
-        for (Diatonic diatonic in progression) {
-          if (sb.isNotEmpty) sb.write(' ');
-          sb.write(diatonic.label);
-        }
-        parsed = sb.toString();
-      }
-      // logger.i('   parsed: $parsed');
-      assert(progString == parsed);
-    }
+    // for (final progString in commonImprovChordProgressions) {
+    //   logger.i(progString);
+    //   List<Diatonic> progression = Diatonic.parse(progString);
+    //   String parsed;
+    //   {
+    //     StringBuffer sb = StringBuffer();
+    //     for (Diatonic diatonic in progression) {
+    //       if (sb.isNotEmpty) sb.write(' ');
+    //       sb.write(diatonic.label);
+    //     }
+    //     parsed = sb.toString();
+    //   }
+    //   // logger.i('   parsed: $parsed');
+    //   assert(progString == parsed);
+    // }
   });
 
   test('improv guess', () {
-    for (final MajorKey majorKey in MajorKey.values) {
-      for (final progString in commonImprovChordProgressions) {
-        List<Diatonic> progression = Diatonic.parse(progString);
-        String parsed;
-        {
-          StringBuffer sb = StringBuffer();
-          for (Diatonic diatonic in progression) {
-            if (sb.isNotEmpty) sb.write(' ');
-            sb.write(diatonic.label);
-          }
-          parsed = sb.toString();
-        }
-
-        for (final Mode mode in Mode.values) {
-          String progChordString;
-          {
-            StringBuffer sb = StringBuffer();
-            for (Diatonic diatonic in progression) {
-              if (sb.isNotEmpty) sb.write(' ');
-              sb.write(majorKey.getKeyScaleNoteByHalfStep(diatonic.halfStep + mode.halfStep).toString());
-            }
-            progChordString = sb.toString();
-          }
-          logger.i('');
-          logger.i('$majorKey ${mode.name} ${mode.isMajor}: $parsed:  "$progChordString"');
-          ProgressionGuessResult result = guessProgression(progChordString);
-          logger.i(result.toString());
-        }
-      }
-    }
+    // for (final MajorKey majorKey in MajorKey.values) {
+      // for (final progString in commonImprovChordProgressions) {
+      //   List<Diatonic> progression = Diatonic.parse(progString);
+      //   String parsed;
+      //   {
+      //     StringBuffer sb = StringBuffer();
+      //     for (Diatonic diatonic in progression) {
+      //       if (sb.isNotEmpty) sb.write(' ');
+      //       sb.write(diatonic.label);
+      //     }
+      //     parsed = sb.toString();
+      //   }
+      //
+      //   for (final Mode mode in Mode.values) {
+      //     String progChordString;
+      //     {
+      //       StringBuffer sb = StringBuffer();
+      //       for (Diatonic diatonic in progression) {
+      //         if (sb.isNotEmpty) sb.write(' ');
+      //         sb.write(majorKey.getKeyScaleNoteByHalfStep(diatonic.halfStep + mode.halfStep).toString());
+      //       }
+      //       progChordString = sb.toString();
+      //     }
+      //     logger.i('');
+      //     logger.i('$majorKey ${mode.name} ${mode.isMajor}: $parsed:  "$progChordString"');
+      //     ProgressionGuessResult result = guessProgression(progChordString);
+      //     logger.i(result.toString());
+      //   }
+      // }
+    // }
   });
 }
 

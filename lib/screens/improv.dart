@@ -16,8 +16,6 @@ import 'package:logger/logger.dart';
 
 import '../app/app.dart';
 
-String _fixme = 'Aeolian VI: A is not in scale,  Locrian iii: Em: B is not in scale';
-
 const Level _logTextEntry = Level.debug;
 const Level _logNotes = Level.debug;
 const Level _logProgression = Level.debug;
@@ -219,7 +217,7 @@ class ImprovState extends State<Improv> {
                             if (value != null) {
                               setState(() {
                                 _selectedKey = value;
-                                _computeSelectProgression();
+                                _computeSelectedProgression();
                               });
                             }
                           },
@@ -278,7 +276,7 @@ class ImprovState extends State<Improv> {
                               setState(() {
                                 _selectedMode = value;
                                 _selectedProgression = null;
-                                _computeSelectProgression();
+                                _computeSelectedProgression();
                               });
                             }
                           },
@@ -296,7 +294,7 @@ class ImprovState extends State<Improv> {
                         if (value != null) {
                           setState(() {
                             _selectedProgression = value;
-                            _computeSelectProgression();
+                            _computeSelectedProgression();
                           });
                         }
                       },
@@ -356,7 +354,7 @@ class ImprovState extends State<Improv> {
     );
   }
 
-  void _computeSelectProgression() {
+  void _computeSelectedProgression() {
     if (_selectedProgression == null) return;
     List<Diatonic> progression = [];
     try {
@@ -367,6 +365,7 @@ class ImprovState extends State<Improv> {
     }
 
     if (progression.isEmpty) return;
+
     logger.log(
       _logProgression,
       'key: $_selectedKey, '
@@ -386,8 +385,8 @@ class ImprovState extends State<Improv> {
     StringBuffer sb = StringBuffer();
     for (Diatonic diatonic in progression) {
       if (sb.isNotEmpty) sb.write(' ');
-      sb.write(_selectedKey.getKeyScaleNoteByHalfStep(diatonic.halfStep).toString());
-      if (diatonic.isMinor()) sb.write('m');
+
+      sb.write(getModeTriad(_selectedKey, _selectedMode, diatonic.scaleOffset).toMarkup());
     }
     if (sb.isNotEmpty) {
       improvEntryController.text = sb.toString();

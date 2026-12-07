@@ -106,7 +106,16 @@ void main() async {
   test('chord type check', () {
     MajorKey key = .C;
     Mode mode = .ionian;
-    logger.i('key: $key, mode: $mode, chords: ${ mode.chordComponents}');
+    logger.i('key: $key, mode: $mode, chords: ${mode.chordComponents}');
+  });
+
+  test('DiatonicOrMeasure parse', () {
+    List<DiatonicOrMeasure> result = DiatonicOrMeasure.parse('vi');
+    logger.i(result.toString());
+
+    expect(DiatonicOrMeasure.parse('vi').toString(), '[VI]');
+    expect(DiatonicOrMeasure.parse('A').toString(), '[A]');
+    expect(DiatonicOrMeasure.parse('vi GAdim').toString(), '[VI, GAdim]');
   });
 }
 
@@ -164,4 +173,53 @@ ProgressionGuessResult guessProgression(String progChordString, {int beatsPerBar
   }
 
   return bestResult ?? ProgressionGuessResult(MajorKey.C, Mode.ionian, [], progChordString);
+}
+
+class DiatonicOrMeasure {
+  DiatonicOrMeasure({this.diatonic, this.measure}) {
+    assert((isDiatonic && isMeasure) == false); //  only one!
+  }
+
+  static List<DiatonicOrMeasure> parse(String s) {
+    const beats = 4;
+    List<DiatonicOrMeasure> ret = [];
+
+    for (String diatonicLabel in s.split(' ')) {
+      if (diatonicLabel.isEmpty) continue;
+
+      Diatonic? diatonic;
+      final String lowCaseLabel = diatonicLabel.toLowerCase();
+      for (Diatonic d in Diatonic.values) {
+        if (lowCaseLabel == d.label.toLowerCase()) {
+          diatonic = d;
+          break;
+        }
+      }
+      if (diatonic == null) {
+        try {
+          Measure measure = Measure.parseString(diatonicLabel, beats);
+          ret.add(DiatonicOrMeasure(measure: measure));
+        } catch (e) {
+          throw ('Value not found for: "$diatonicLabel", error: $e');
+        }
+      } else {
+        ret.add(DiatonicOrMeasure(diatonic: diatonic));
+      }
+    }
+
+    return ret;
+  }
+
+  @override
+  String toString() {
+    return '${diatonic != null ? '${diatonic?.label}' : ''}'
+        '${measure != null ? '${measure?.toMarkup()}' : ''}';
+  }
+
+  bool get isDiatonic => diatonic != null;
+
+  bool get isMeasure => measure != null;
+
+  Diatonic? diatonic;
+  Measure? measure;
 }

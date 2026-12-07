@@ -16,18 +16,31 @@ import 'package:logger/logger.dart';
 
 import '../app/app.dart';
 
+String _fixme = 'Aeolian VI: A is not in scale,  Locrian iii: Em: B is not in scale';
+
 const Level _logTextEntry = Level.debug;
 const Level _logNotes = Level.debug;
 const Level _logProgression = Level.debug;
 
 const Map<Mode, List<String>> modeProgressions = {
-  .ionian: ['I IV V I', 'I V vi IV', 'ii V I ', 'I vi IV V', 'V vi'],
-  .dorian: ['i IV', 'i IV v i', 'i III IV', 'i VII'],
-  .phrygian: ['i II', 'i II i vii', 'i II III II', 'i iv III II'],
-  .lydian: ['I'],
-  .mixolydian: ['I IV V I'],
-  .aeolian: ['i II'],
-  .locrian: ['i II'],
+  .ionian: ['I IV V I', 'I V vi IV', 'I vi IV V', 'ii V I', 'V vi'],
+  .dorian: ['i III IV', 'i IV', 'i IV v i', 'i v IV VII', 'i VII', 'i VII IV'],
+  .phrygian: ['i II', 'i II i', 'i II i vii', 'i II III i', 'i II III II', 'i iv II i', 'i iv III II'],
+  .lydian: ['I II', 'I II I vi', 'I II I V', 'I II vii', 'I II vi V', 'I V vi iv', 'I V vii II', 'I vi iv V'],
+  .mixolydian: ['I IV v I', 'I VII', 'I VII IV I', 'I VII IV v', 'I v ii IV', 'I ii VII'],
+  .aeolian: ['i iv VI VII', 'i iv VII III', 'i v', 'i VI III VII', 'i VI VII', 'i VII VI v', 'i VII VI VII'],
+  .locrian: [
+    'i II',
+    'i II iii iv',
+    'i II iv i',
+    'i II vii i',
+    'i iii iv VI',
+    'i iii VI vii',
+    'i V II vii',
+    'i VI V II',
+    'i vii VI V',
+    'iv II i',
+  ],
 };
 
 Phrase _improvPhrase = Phrase([], 0);

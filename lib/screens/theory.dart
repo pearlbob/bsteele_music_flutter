@@ -834,7 +834,7 @@ class TheoryState extends State<TheoryWidget> {
         ),
       );
 
-      var components = getModeChordComponents(_modeSelected);
+      var components = _modeSelected.chordComponents;
       for (var i = 0; i < MusicConstants.notesPerScale; i++) {
         row.add(
           Container(

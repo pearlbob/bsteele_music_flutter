@@ -8,6 +8,7 @@ import 'package:bsteele_music_lib/songs/measure.dart';
 import 'package:bsteele_music_lib/songs/mode.dart';
 import 'package:bsteele_music_lib/songs/music_constants.dart';
 import 'package:bsteele_music_lib/songs/phrase.dart';
+import 'package:bsteele_music_lib/songs/scale_chord.dart';
 import 'package:bsteele_music_lib/songs/scale_note.dart';
 import 'package:bsteele_music_lib/songs/song_base.dart';
 import 'package:bsteele_music_lib/util/util.dart';
@@ -41,12 +42,14 @@ const Map<Mode, List<String>> modeProgressions = {
   ],
 };
 
+const _fixme = 'change of key or mode should be refreshed, screen entry should refresh';
+
 Phrase _improvPhrase = Phrase([], 0);
 
 Mode _selectedMode = Mode.mixolydian;
 musical_key.MajorKey _selectedKey = musical_key.MajorKey.C;
 String? _selectedProgression;
-const double _defaultChordFontSize = 22;
+const double _defaultChordFontSize = 18;
 int _beatsPerBar = 4;
 const double _rowHeight = 40;
 const double _measureWidth = 150;
@@ -87,6 +90,7 @@ class ImprovState extends State<Improv> {
     super.initState();
 
     improvEntryController.text = _lastEntry;
+    progEntryController.text = '';
   }
 
   @override
@@ -156,7 +160,7 @@ class ImprovState extends State<Improv> {
                   child: Text(valueString, style: _chordTextStyle, softWrap: false, textAlign: TextAlign.left),
                 ),
                 SizedBox(
-                  width: 3 * _defaultChordFontSize, //  max width of chars expected
+                  width: 5 * _defaultChordFontSize, //  max width of chars expected
                   child: Text(offsetString, style: _chordTextStyle, softWrap: false, textAlign: TextAlign.right),
                 ),
               ],
@@ -175,7 +179,7 @@ class ImprovState extends State<Improv> {
             child: AppWrap(
               children: [
                 SizedBox(
-                  width: 9 * _defaultChordFontSize, //  max width of chars expected
+                  width: 8 * _defaultChordFontSize, //  max width of chars expected
                   child: Text(progression, style: _chordTextStyle, softWrap: false, textAlign: TextAlign.left),
                 ),
               ],
@@ -294,6 +298,7 @@ class ImprovState extends State<Improv> {
                         if (value != null) {
                           setState(() {
                             _selectedProgression = value;
+                            progEntryController.text = value;
                             _computeSelectedProgression();
                           });
                         }
@@ -302,9 +307,71 @@ class ImprovState extends State<Improv> {
                       style: _chordTextStyle,
                     ),
                     const AppSpace(),
+                    Text('Prog:', style: _chordTextStyle),
+                    const AppSpace(),
+                    AppTextField(
+                      controller: progEntryController,
+                      focusNode: progEntryFocusNode,
+                      minLines: 1,
+                      maxLines: 1,
+                      fontSize: 1.5 * _defaultChordFontSize,
+                      fontWeight: .normal,
+                      width: MediaQuery.of(context).size.width * 0.12,
+                      border: .none,
+                      onSubmitted: (value) {
+                        setState(() {
+                          logger.i('here: ${progEntryController.text}');
+                          try {
+                            List<DiatonicOrMeasure> diatonicOrMeasures = DiatonicOrMeasure.parse(
+                              _selectedKey,
+                              _selectedMode,
+                              progEntryController.text,
+                            );
+                            logger.i('parsed: $diatonicOrMeasures');
+                            //  prep parsable measures
+                            StringBuffer sb = StringBuffer();
+                            for (DiatonicOrMeasure dm in diatonicOrMeasures) {
+                              if (sb.isNotEmpty) sb.write(' ');
+                              if (dm.isDiatonic) {
+                                final ScaleChord scaleChord = getModeTriad(
+                                  _selectedKey,
+                                  _selectedMode,
+                                  dm.diatonic!.scaleOffset,
+                                );
+                                sb.write(scaleChord.toMarkup());
+                              } else {
+                                sb.write(dm.measure!.toMarkup());
+                              }
+                            }
+                            String parsable = sb.toString().trim();
+                            logger.i('parsable: $parsable');
+                            improvEntryController.text = parsable;
+
+                            setState(() {
+                              checkSong();
+                              FocusScope.of(context).requestFocus(improvEntryFocusNode);
+                            });
+                          } catch (e) {}
+
+                          FocusScope.of(context).requestFocus(progEntryFocusNode);
+                        });
+                      },
+                    ),
+                    //  prog clear
+                    appIconButton(
+                      icon: const Icon(Icons.clear),
+                      iconSize: 1.25 * chordFontSize,
+                      onPressed: (() {
+                        app.clearMessage();
+                        setState(() {
+                          FocusScope.of(context).requestFocus(progEntryFocusNode);
+                        });
+                      }),
+                    ),
+
+                    const AppSpace(),
                     Text('Measures:', style: _chordTextStyle),
                     const AppSpace(),
-
                     Container(
                       // alignment: .topLeft,
                       padding: const EdgeInsets.all(16.0),
@@ -316,7 +383,7 @@ class ImprovState extends State<Improv> {
                         maxLines: 1,
                         fontSize: 1.5 * _defaultChordFontSize,
                         fontWeight: .normal,
-                        width: MediaQuery.of(context).size.width * 0.2,
+                        width: MediaQuery.of(context).size.width * 0.16,
                         border: .none,
                         onSubmitted: (value) {
                           setState(() {
@@ -326,7 +393,7 @@ class ImprovState extends State<Improv> {
                         },
                       ),
                     ),
-                    //  search clear
+                    //  measures clear
                     appIconButton(
                       icon: const Icon(Icons.clear),
                       iconSize: 1.25 * chordFontSize,
@@ -456,6 +523,9 @@ class ImprovState extends State<Improv> {
   bool isValidSong = false;
 
   double chordFontSize = 14;
+
+  TextEditingController progEntryController = TextEditingController(text: '');
+  FocusNode progEntryFocusNode = FocusNode();
 
   TextEditingController improvEntryController = TextEditingController(text: _lastEntry);
   FocusNode improvEntryFocusNode = FocusNode();
@@ -705,4 +775,55 @@ class ImprovPainter extends CustomPainter {
       offset - (centered ? Offset(textPainter.width / 2, textPainter.height / 2) : Offset.zero),
     );
   }
+}
+
+class DiatonicOrMeasure {
+  DiatonicOrMeasure({this.diatonic, this.measure}) {
+    assert((isDiatonic && isMeasure) == false); //  only one!
+  }
+
+  static List<DiatonicOrMeasure> parse(musical_key.MajorKey key, Mode mode, String s) {
+    const beats = 4;
+    List<DiatonicOrMeasure> ret = [];
+
+    for (String diatonicLabel in s.split(' ')) {
+      if (diatonicLabel.isEmpty) continue;
+
+      Diatonic? diatonic;
+      final String lowCaseLabel = diatonicLabel.toLowerCase();
+      for (Diatonic d in (mode.isMajor ? majorDiatonics : minorDiatonics)) {
+        if (lowCaseLabel == d.label.toLowerCase()) {
+          diatonic = d;
+          break;
+        }
+      }
+      if (diatonic == null) {
+        try {
+          Measure measure = Measure.parseString(diatonicLabel, beats);
+          ret.add(DiatonicOrMeasure(measure: measure));
+        } catch (e) {
+          app.errorMessage('not understood: "$diatonicLabel"');
+          throw ('Value not found for: "$diatonicLabel", error: $e');
+        }
+      } else {
+        ret.add(DiatonicOrMeasure(diatonic: diatonic));
+      }
+    }
+    app.clearMessage();
+
+    return ret;
+  }
+
+  @override
+  String toString() {
+    return '${diatonic != null ? '${diatonic?.label}' : ''}'
+        '${measure != null ? '${measure?.toMarkup()}' : ''}';
+  }
+
+  bool get isDiatonic => diatonic != null;
+
+  bool get isMeasure => measure != null;
+
+  Diatonic? diatonic;
+  Measure? measure;
 }

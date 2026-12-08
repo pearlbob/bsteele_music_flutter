@@ -17,6 +17,7 @@ import 'package:bsteele_music_lib/songs/music_constants.dart';
 import 'package:bsteele_music_lib/songs/phrase.dart';
 import 'package:bsteele_music_lib/songs/scale_note.dart';
 import 'package:bsteele_music_lib/util/util.dart';
+import 'package:bsteele_music_lib/songs/key.dart' as musical_key;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
 
@@ -110,12 +111,24 @@ void main() async {
   });
 
   test('DiatonicOrMeasure parse', () {
-    List<DiatonicOrMeasure> result = DiatonicOrMeasure.parse('vi');
+    List<DiatonicOrMeasure> result = DiatonicOrMeasure.parse(musical_key.MajorKey.C, Mode.ionian, 'vi');
     logger.i(result.toString());
 
-    expect(DiatonicOrMeasure.parse('vi').toString(), '[VI]');
-    expect(DiatonicOrMeasure.parse('A').toString(), '[A]');
-    expect(DiatonicOrMeasure.parse('vi GAdim').toString(), '[VI, GAdim]');
+    expect(DiatonicOrMeasure.parse(musical_key.MajorKey.C, Mode.ionian, 'vi').toString(), '[VI]');
+    expect(DiatonicOrMeasure.parse(musical_key.MajorKey.C, Mode.ionian, 'A').toString(), '[A]');
+    expect(DiatonicOrMeasure.parse(musical_key.MajorKey.C, Mode.ionian, 'vi GAdim').toString(), '[VI, GAdim]');
+    expect(
+      DiatonicOrMeasure.parse(musical_key.MajorKey.C, Mode.mixolydian, 'I ii iii IV V VI vii').toString(),
+      '[I, ii, iii, IV, V, VI, vii]',
+    );
+
+    //  expect failure
+    try {
+      DiatonicOrMeasure.parse(musical_key.MajorKey.C, Mode.mixolydian, 'viii');
+      assert(false);
+    } catch (e) {
+      logger.i( 'error expected: ${e}');
+    }
   });
 }
 
@@ -173,53 +186,4 @@ ProgressionGuessResult guessProgression(String progChordString, {int beatsPerBar
   }
 
   return bestResult ?? ProgressionGuessResult(MajorKey.C, Mode.ionian, [], progChordString);
-}
-
-class DiatonicOrMeasure {
-  DiatonicOrMeasure({this.diatonic, this.measure}) {
-    assert((isDiatonic && isMeasure) == false); //  only one!
-  }
-
-  static List<DiatonicOrMeasure> parse(String s) {
-    const beats = 4;
-    List<DiatonicOrMeasure> ret = [];
-
-    for (String diatonicLabel in s.split(' ')) {
-      if (diatonicLabel.isEmpty) continue;
-
-      Diatonic? diatonic;
-      final String lowCaseLabel = diatonicLabel.toLowerCase();
-      for (Diatonic d in Diatonic.values) {
-        if (lowCaseLabel == d.label.toLowerCase()) {
-          diatonic = d;
-          break;
-        }
-      }
-      if (diatonic == null) {
-        try {
-          Measure measure = Measure.parseString(diatonicLabel, beats);
-          ret.add(DiatonicOrMeasure(measure: measure));
-        } catch (e) {
-          throw ('Value not found for: "$diatonicLabel", error: $e');
-        }
-      } else {
-        ret.add(DiatonicOrMeasure(diatonic: diatonic));
-      }
-    }
-
-    return ret;
-  }
-
-  @override
-  String toString() {
-    return '${diatonic != null ? '${diatonic?.label}' : ''}'
-        '${measure != null ? '${measure?.toMarkup()}' : ''}';
-  }
-
-  bool get isDiatonic => diatonic != null;
-
-  bool get isMeasure => measure != null;
-
-  Diatonic? diatonic;
-  Measure? measure;
 }

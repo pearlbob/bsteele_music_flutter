@@ -10,6 +10,8 @@ import 'package:bsteele_music_lib/songs/music_constants.dart';
 import 'package:bsteele_music_lib/songs/phrase.dart';
 import 'package:bsteele_music_lib/songs/scale_chord.dart';
 import 'package:bsteele_music_lib/songs/scale_note.dart';
+import 'package:bsteele_music_lib/songs/section.dart';
+import 'package:bsteele_music_lib/songs/section_version.dart';
 import 'package:bsteele_music_lib/songs/song_base.dart';
 import 'package:bsteele_music_lib/util/util.dart';
 import 'package:material_ui/material_ui.dart';
@@ -75,9 +77,7 @@ const Map<Mode, List<String>> modeProgressions = {
 };
 
 const _fixme =
-    'order of notes should be reversed,'
     ' guess key and mode from chords,'
-    ' initial screen should be populated,'
     ' change of key or mode should be refreshed,'
     ' screen entry should refresh,'
     ' colored background';
@@ -86,16 +86,16 @@ Phrase _improvPhrase = Phrase([], 0);
 
 Mode _selectedMode = Mode.mixolydian;
 musical_key.MajorKey _selectedKey = musical_key.MajorKey.C;
-String? _selectedProgression;
+String? _selectedProgression = 'I IV v I';
 const double _defaultChordFontSize = 18;
 int _beatsPerBar = 4;
-const double _rowHeight = 40;
+const double _rowHeight = 50;
 const double _measureWidth = 150;
 List<Chord?> _chordCols = [];
 Grid<ScaleNote> _scaleNoteGrid = Grid();
-String _lastEntry = 'C F G';
+String _lastEntry = 'C F Gm C';
 
-final List<Color> scaleNoteColors = [
+final List<Color> _scaleNoteColors = [
   Color.fromARGB(255, 255, 99, 0), //  A
   Color.fromARGB(255, 242, 178, 4), //  A#
   Color.fromARGB(255, 166, 225, 3), //  B
@@ -103,9 +103,9 @@ final List<Color> scaleNoteColors = [
   Color.fromARGB(255, 0, 255, 232), //  C#
   Color.fromARGB(255, 20, 200, 255), //  D
   Color.fromARGB(255, 20, 100, 255), //  D#
-  Color.fromARGB(255, 137, 80, 255), //  E
-  Color.fromARGB(255, 176, 20, 180), //  F
-  Color.fromARGB(255, 200, 40, 100), //  F#
+  Color.fromARGB(255, 147, 90, 255), //  E
+  Color.fromARGB(255, 186, 30, 200), //  F
+  Color.fromARGB(255, 210, 50, 105), //  F#
   Color.fromARGB(255, 240, 30, 50), //  G
   Color.fromARGB(255, 255, 40, 0), //  G#
 ];
@@ -131,7 +131,8 @@ class ImprovState extends State<Improv> {
     super.initState();
 
     improvEntryController.text = _lastEntry;
-    progEntryController.text = '';
+    _computeSelectedProgression();
+    progEntryController.text = _selectedProgression ?? '';
   }
 
   @override
@@ -479,16 +480,21 @@ class ImprovState extends State<Improv> {
                     app.messageTextWidget(),
                   ],
                 ),
+                const AppSpace(),
                 Center(
                   child: CustomPaint(
                     size: Size(
-                      1900,
-                      15 * _rowHeight,
+                      double.infinity,
+                      16 * _rowHeight,
                     ), // Specify the canvas boundaries
                     painter: ImprovPainter(),
                   ),
                 ),
-                Text('Chord notes are not necessarily in chord order!', style: _chordTextStyle,),
+                const AppSpace(),
+                Text(
+                  'Chord notes are not necessarily in chord order!',
+                  style: _chordTextStyle,
+                ),
               ],
             ),
           ),
@@ -644,13 +650,13 @@ class ImprovPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..color = Colors.black38
       ..strokeWidth = 4;
-    const double radius = 50;
+    const double radius = _measureWidth / 3;
 
     const double xOff = 50;
     const double pentatonicOff = xOff;
     const double scaleOff = xOff + _measureWidth / 2;
     // const double chordXOff = scaleOff + _measureWidth / 2;
-    const double yOff = 40;
+    const double yOff = 30;
     bool repeatRequired =
         _chordCols.isNotEmpty &&
         _chordCols.first?.scaleChord != _chordCols.last?.scaleChord;
@@ -709,10 +715,12 @@ class ImprovPainter extends CustomPainter {
         );
         Offset offset = Offset(
           pentatonicOff,
-          yOff + (MusicConstants.halfStepsPerOctave - component.halfSteps) * _rowHeight,
+          yOff +
+              (MusicConstants.halfStepsPerOctave + 1 - component.halfSteps) *
+                  _rowHeight,
         );
         brush.color =
-            scaleNoteColors[scaleNote.halfStep %
+            _scaleNoteColors[scaleNote.halfStep %
                 MusicConstants.halfStepsPerOctave];
         canvas.drawCircle(offset, 0.5 * radius, brush);
         _textPaint(
@@ -739,10 +747,12 @@ class ImprovPainter extends CustomPainter {
         );
         Offset offset = Offset(
           scaleOff,
-          yOff + (MusicConstants.halfStepsPerOctave - component.halfSteps) * _rowHeight,
+          yOff +
+              (MusicConstants.halfStepsPerOctave + 1 - component.halfSteps) *
+                  _rowHeight,
         );
         brush.color =
-            scaleNoteColors[scaleNote.halfStep %
+            _scaleNoteColors[scaleNote.halfStep %
                 MusicConstants.halfStepsPerOctave];
         canvas.drawCircle(offset, 0.5 * radius, brush);
         _textPaint(
@@ -755,52 +765,25 @@ class ImprovPainter extends CustomPainter {
       }
     }
 
-    //  background behind the measures
-    canvas.drawLine(
-      Offset(xOff + _measureWidth, yOff),
-      Offset(
-        xOff + _measureWidth,
-        yOff + _rowHeight * MusicConstants.halfStepsPerOctave + radius,
-      ),
-      verticalBrush,
-    );
-    for (int c = 0; c < _chordCols.length; c++) {
-      if (_chordCols[c] != null) {
-        continue;
+    //  measure background containers
+    {
+      Paint paint = Paint()..color = Colors.black12;
+      int m = 0;
+      for (Measure measure in _improvPhrase.measures) {
+        final left = xOff + _measureWidth * (m + 1);
+        final top = yOff + radius / 2;
+        RRect rRect = RRect.fromLTRBXY(
+          left,
+          top,
+          left + _measureWidth * measure.chords.length + radius/2,
+          top + _rowHeight * (MusicConstants.halfStepsPerOctave + 2),
+          radius,
+          radius,
+        );
+        canvas.drawRRect(rRect, paint);
+        m += measure.chords.length;
+        m++;
       }
-      canvas.drawLine(
-        Offset(
-          xOff + _measureWidth + radius + c * _measureWidth + radius,
-          yOff,
-        ),
-        Offset(
-          xOff + _measureWidth + radius + c * _measureWidth + radius,
-          yOff + _rowHeight * MusicConstants.halfStepsPerOctave + radius,
-        ),
-        verticalBrush,
-      );
-    }
-    //  draw line between the last and the repeat
-    if (_chordCols.length > 1 && _chordCols.first != _chordCols.last) {
-      canvas.drawLine(
-        Offset(
-          xOff +
-              _measureWidth +
-              radius +
-              (_chordCols.length - 0.5) * _measureWidth +
-              radius,
-          yOff,
-        ),
-        Offset(
-          xOff +
-              _measureWidth +
-              radius +
-              (_chordCols.length - 0.5) * _measureWidth +
-              radius,
-          yOff + _rowHeight * MusicConstants.halfStepsPerOctave,
-        ),
-        verticalBrush,
-      );
     }
 
     //  draw the relationships in the background
@@ -810,10 +793,12 @@ class ImprovPainter extends CustomPainter {
         if (scaleNote != null) {
           final Offset offset = Offset(
             xOff + _measureWidth + radius + c * _measureWidth + radius,
-            yOff + (MusicConstants.halfStepsPerOctave-1-r) * _rowHeight + radius,
+            yOff +
+                (MusicConstants.halfStepsPerOctave  - r) * _rowHeight +
+                radius,
           );
           brush.color =
-              scaleNoteColors[scaleNote.halfStep %
+              _scaleNoteColors[scaleNote.halfStep %
                   MusicConstants.halfStepsPerOctave];
 
           //  find the next use of the scale note
@@ -845,7 +830,10 @@ class ImprovPainter extends CustomPainter {
                   offset,
                   Offset(
                     xOff + _measureWidth + nextX,
-                    yOff + (MusicConstants.halfStepsPerOctave-1-nextR) * _rowHeight + radius,
+                    yOff +
+                        (MusicConstants.halfStepsPerOctave - nextR) *
+                            _rowHeight +
+                        radius,
                   ),
                   brush,
                 );
@@ -862,11 +850,17 @@ class ImprovPainter extends CustomPainter {
         ScaleNote? scaleNote = _scaleNoteGrid.get(r, c);
         if (scaleNote != null) {
           final Offset offset = Offset(
-            xOff + _measureWidth + radius + c * _measureWidth + radius,
-            yOff + (MusicConstants.halfStepsPerOctave-1-r) * _rowHeight + radius,
+            xOff +
+                _measureWidth +
+                radius +
+                c * _measureWidth +
+                _measureWidth / 4,
+            yOff +
+                (MusicConstants.halfStepsPerOctave  - r) * _rowHeight +
+                radius,
           );
           brush.color =
-              scaleNoteColors[scaleNote.halfStep %
+              _scaleNoteColors[scaleNote.halfStep %
                   MusicConstants.halfStepsPerOctave];
           canvas.drawCircle(offset, radius, brush);
 
@@ -898,10 +892,12 @@ class ImprovPainter extends CustomPainter {
                 radius +
                 _chordCols.length * _measureWidth +
                 radius,
-            yOff + (MusicConstants.halfStepsPerOctave-1-r) * _rowHeight + radius,
+            yOff +
+                (MusicConstants.halfStepsPerOctave - r) * _rowHeight +
+                radius,
           );
           brush.color =
-              scaleNoteColors[scaleNote.halfStep %
+              _scaleNoteColors[scaleNote.halfStep %
                   MusicConstants.halfStepsPerOctave];
           canvas.drawCircle(offset, 0.5 * radius, brush);
         }

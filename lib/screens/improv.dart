@@ -75,6 +75,7 @@ const Map<Mode, List<String>> modeProgressions = {
 };
 
 const _fixme =
+    ' cant enter chords,'
     ' guess key and mode from chords,'
     ' change of key or mode should be refreshed,';
 
@@ -110,6 +111,189 @@ TextStyle _chordTextStyle = generateAppTextStyle(
   fontSize: 1.5 * _defaultChordFontSize,
   color: Colors.black87,
 );
+
+class ProgressionGuessResult {
+  const ProgressionGuessResult(
+    this.majorKey,
+    this.mode,
+    this.progression,
+    this.progChordString,
+  );
+
+  static ProgressionGuessResult guessProgression(
+    String progChordString, {
+    int beatsPerBar = 4,
+  }) {
+    const Map<Mode, int> modePriority = {
+      .ionian: 7,
+      .dorian: 4,
+      .phrygian: 3,
+      .lydian: 2,
+      .mixolydian: 6,
+      .aeolian: 5,
+      .locrian: 1,
+    };
+
+    const Map<Diatonic, int> diatonicPriority = {
+      .major_I: 14,
+      .mm_ii: 1,
+      .major_iii: 3,
+      .major_IV: 12,
+      .major_V: 13,
+      .mm_VI: 5,
+      .major_vii: 2,
+      .minor_i: 13,
+      .minor_II: 4,
+      .minor_III: 3,
+      .minor_iv: 10,
+      .minor_v: 11,
+      .mm_vi: 4,
+      .minor_VII: 3,
+    };
+
+    //  find the scale notes used and their count
+    Phrase phrase = Phrase.parseString(progChordString, 0, beatsPerBar, null);
+
+    logger.i('guessProgression: "$progChordString"  => $phrase');
+
+    List<Chord> chords = [];
+    Map<int, int> scaleNotes = {};
+    for (final Measure m in phrase.measures) {
+      for (final chord in m.chords) {
+        // chord.slashScaleNote;
+        for (final pitch in chord.pianoChordPitches()) {
+          final int halfStep = pitch.scaleNote.halfStep;
+          scaleNotes[halfStep] = (scaleNotes[halfStep] ?? 0) + 1;
+        }
+        chords.add(chord);
+      }
+    }
+    logger.i('  "$progChordString"  => $chords: ${scaleNotes}');
+
+    int bestScore = 0;
+    ProgressionGuessResult? bestResult;
+    for (final musical_key.MajorKey majorKey in musical_key.MajorKey.values) {
+      for (final Mode mode in Mode.values) {
+        //  score based on note match
+        int score = 0;
+        for (int note = 0; note < MusicConstants.notesPerScale; note++) {
+          ScaleNote scaleNote = getModeScaleNote(majorKey, mode, note);
+          score += (scaleNotes[scaleNote.halfStep] ?? 0);
+        }
+
+        //  add the score for the progression
+        ProgressionGuessResult result;
+        {
+          // logger.i('bestResult:  $bestScore  at  $bestResult');
+          List<Diatonic> diatonics = (mode.isMajor
+              ? majorDiatonics
+              : minorDiatonics);
+          List<Diatonic> progression = [];
+          for (final Measure m in phrase.measures) {
+            for (final chord in m.chords) {
+              for (int note = 0; note < MusicConstants.notesPerScale; note++) {
+                ScaleChord scaleChord = getModeTriad(majorKey, mode, note);
+                // logger.i('          ${scaleChord.scaleNote} ${scaleChord.scaleNote.halfStep}'
+                //     ' vs ${chord.scaleChord.scaleNote} ${chord.scaleChord.scaleNote.halfStep}');
+                if (scaleChord.scaleNote.halfStep ==
+                    chord.scaleChord.scaleNote.halfStep) {
+                  // logger.i('      ${note + 1} $scaleChord');
+                  progression.add(diatonics[note]);
+                }
+              }
+            }
+          }
+          result = ProgressionGuessResult(
+            majorKey,
+            mode,
+            progression,
+            progressionToString(majorKey, mode, progression),
+          );
+
+          for (Diatonic diatonic in progression) {
+            score += diatonicPriority[diatonic]!;
+          }
+        }
+
+        if (
+        //  there is a score
+        score > 0 &&
+            ( //  use the better score
+            score > bestScore ||
+                ( //  choose by mode priority on a match
+                score == bestScore &&
+                    modePriority[mode]! > modePriority[bestResult!.mode]!))) {
+          bestScore = score;
+          bestResult = result;
+        }
+      }
+    }
+    if (bestResult != null) {
+      return bestResult;
+      //   // logger.i('bestResult:  $bestScore  at  $bestResult');
+      //   List<Diatonic> diatonics = (bestResult.mode.isMajor
+      //       ? majorDiatonics
+      //       : minorDiatonics);
+      //   List<Diatonic> progression = [];
+      //   for (final Measure m in phrase.measures) {
+      //     for (final chord in m.chords) {
+      //       for (int note = 0; note < MusicConstants.notesPerScale; note++) {
+      //         ScaleChord scaleChord = getModeTriad(
+      //           bestResult.majorKey,
+      //           bestResult.mode,
+      //           note,
+      //         );
+      //         // logger.i('          ${scaleChord.scaleNote} ${scaleChord.scaleNote.halfStep}'
+      //         //     ' vs ${chord.scaleChord.scaleNote} ${chord.scaleChord.scaleNote.halfStep}');
+      //         if (scaleChord.scaleNote.halfStep ==
+      //             chord.scaleChord.scaleNote.halfStep) {
+      //           // logger.i('      ${note + 1} $scaleChord');
+      //           progression.add(diatonics[note]);
+      //         }
+      //       }
+      //     }
+      //   }
+      //   return ProgressionGuessResult(
+      //     bestResult.majorKey,
+      //     bestResult.mode,
+      //     progression,
+      //     progChordString,
+      //   );
+    }
+
+    return ProgressionGuessResult(
+      musical_key.MajorKey.C,
+      Mode.ionian,
+      [],
+      progChordString,
+    );
+  }
+
+  @override
+  String toString() {
+    return '$majorKey, ${mode.name}  ${mode.isMajor ? 'major' : 'minor'}: $progression:  "$progChordString"';
+  }
+
+  final musical_key.MajorKey majorKey;
+  final Mode mode;
+  final List<Diatonic> progression;
+  final String progChordString;
+}
+
+String progressionToString(
+  musical_key.MajorKey majorKey,
+  Mode mode,
+  List<Diatonic> progression,
+) {
+  StringBuffer sb = StringBuffer();
+  for (Diatonic diatonic in progression) {
+    if (sb.isNotEmpty) sb.write(' ');
+    sb.write(
+      getModeTriad(majorKey, mode, diatonic.scaleOffset).asFlat().toString(),
+    );
+  }
+  return sb.toString();
+}
 
 ///   screen to facilitate an improv session
 class Improv extends StatefulWidget {

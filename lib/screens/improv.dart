@@ -10,8 +10,6 @@ import 'package:bsteele_music_lib/songs/music_constants.dart';
 import 'package:bsteele_music_lib/songs/phrase.dart';
 import 'package:bsteele_music_lib/songs/scale_chord.dart';
 import 'package:bsteele_music_lib/songs/scale_note.dart';
-import 'package:bsteele_music_lib/songs/section.dart';
-import 'package:bsteele_music_lib/songs/section_version.dart';
 import 'package:bsteele_music_lib/songs/song_base.dart';
 import 'package:bsteele_music_lib/util/util.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,9 +76,7 @@ const Map<Mode, List<String>> modeProgressions = {
 
 const _fixme =
     ' guess key and mode from chords,'
-    ' change of key or mode should be refreshed,'
-    ' screen entry should refresh,'
-    ' colored background';
+    ' change of key or mode should be refreshed,';
 
 Phrase _improvPhrase = Phrase([], 0);
 
@@ -177,16 +173,11 @@ class ImprovState extends State<Improv> {
       for (int i = 0; i < steps; i++) {
         musical_key.MajorKey value = rolledKeyList[i] ?? _selectedKey;
 
-        //  deal with the Gb/F# duplicate issue
-        if (value.halfStep == _selectedKey.halfStep) {
-          value = _selectedKey;
-        }
-
         //logger.log(_logMusicKey, 'key value: $value');
 
         int relativeOffset = halfOctave - i;
         String valueString =
-            '${value.toString().padRight(2)}  ${value.minorKey}';
+            '${value.toStringAsFlat().padRight(2)}  ${value.minorKey}';
         String offsetString = '';
         if (relativeOffset > 0) {
           offsetString = '+${relativeOffset.toString()}';
@@ -385,7 +376,6 @@ class ImprovState extends State<Improv> {
                       border: .none,
                       onSubmitted: (value) {
                         setState(() {
-                          logger.i('here: ${progEntryController.text}');
                           try {
                             List<DiatonicOrMeasure> diatonicOrMeasures =
                                 DiatonicOrMeasure.parse(
@@ -393,7 +383,7 @@ class ImprovState extends State<Improv> {
                                   _selectedMode,
                                   progEntryController.text,
                                 );
-                            logger.i('parsed: $diatonicOrMeasures');
+
                             //  prep parsable measures
                             StringBuffer sb = StringBuffer();
                             for (DiatonicOrMeasure dm in diatonicOrMeasures) {
@@ -404,7 +394,7 @@ class ImprovState extends State<Improv> {
                                   _selectedMode,
                                   dm.diatonic!.scaleOffset,
                                 );
-                                sb.write(scaleChord.toMarkup());
+                                sb.write(scaleChord.asFlat().toMarkup());
                               } else {
                                 sb.write(dm.measure!.toMarkup());
                               }
@@ -544,7 +534,7 @@ class ImprovState extends State<Improv> {
           _selectedKey,
           _selectedMode,
           diatonic.scaleOffset,
-        ).toMarkup(),
+        ).asFlat().toMarkup(),
       );
     }
     if (sb.isNotEmpty) {
@@ -565,6 +555,14 @@ class ImprovState extends State<Improv> {
         _chordCols.add(null);
       }
       for (Chord chord in measure.chords) {
+        chord = Chord(
+          chord.scaleChord.asFlat(),
+          chord.beats,
+          chord.beatsPerBar,
+          chord.slashScaleNote,
+          chord.anticipationOrDelay,
+          chord.implicitBeats,
+        );
         _chordCols.add(chord);
       }
     }
@@ -585,7 +583,7 @@ class ImprovState extends State<Improv> {
                 _selectedKey.halfStep) %
             MusicConstants.halfStepsPerOctave;
         // logger.log(_logNotes, '     $r: scaleNote: $scaleNote');
-        _scaleNoteGrid.set(r, c, scaleNote);
+        _scaleNoteGrid.set(r, c, scaleNote.asFlat());
       }
     }
     logger.log(_logNotes, '_scaleNoteGrid: $_scaleNoteGrid');
@@ -646,10 +644,6 @@ class ImprovPainter extends CustomPainter {
     final brush = Paint()
       ..style = PaintingStyle.fill
       ..strokeWidth = 3;
-    final verticalBrush = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = Colors.black38
-      ..strokeWidth = 4;
     const double radius = _measureWidth / 3;
 
     const double xOff = 50;
@@ -710,9 +704,9 @@ class ImprovPainter extends CustomPainter {
                   ? PentatonicScale.major
                   : PentatonicScale.minor)
               .degrees) {
-        final ScaleNote scaleNote = _selectedKey.getKeyScaleNoteByHalfStep(
-          component.halfSteps,
-        );
+        final ScaleNote scaleNote = _selectedKey
+            .getKeyScaleNoteByHalfStep(component.halfSteps)
+            .asFlat();
         Offset offset = Offset(
           pentatonicOff,
           yOff +
@@ -775,7 +769,7 @@ class ImprovPainter extends CustomPainter {
         RRect rRect = RRect.fromLTRBXY(
           left,
           top,
-          left + _measureWidth * measure.chords.length + radius/2,
+          left + _measureWidth * measure.chords.length + radius / 2,
           top + _rowHeight * (MusicConstants.halfStepsPerOctave + 2),
           radius,
           radius,
@@ -794,7 +788,7 @@ class ImprovPainter extends CustomPainter {
           final Offset offset = Offset(
             xOff + _measureWidth + radius + c * _measureWidth + radius,
             yOff +
-                (MusicConstants.halfStepsPerOctave  - r) * _rowHeight +
+                (MusicConstants.halfStepsPerOctave - r) * _rowHeight +
                 radius,
           );
           brush.color =
@@ -856,7 +850,7 @@ class ImprovPainter extends CustomPainter {
                 c * _measureWidth +
                 _measureWidth / 4,
             yOff +
-                (MusicConstants.halfStepsPerOctave  - r) * _rowHeight +
+                (MusicConstants.halfStepsPerOctave - r) * _rowHeight +
                 radius,
           );
           brush.color =

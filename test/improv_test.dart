@@ -15,6 +15,7 @@ import 'package:bsteele_music_lib/songs/measure.dart';
 import 'package:bsteele_music_lib/songs/mode.dart';
 import 'package:bsteele_music_lib/songs/music_constants.dart';
 import 'package:bsteele_music_lib/songs/phrase.dart';
+import 'package:bsteele_music_lib/songs/scale_chord.dart';
 import 'package:bsteele_music_lib/songs/scale_note.dart';
 import 'package:bsteele_music_lib/util/util.dart';
 import 'package:bsteele_music_lib/songs/key.dart' as musical_key;
@@ -38,7 +39,9 @@ void main() async {
         );
         mode.chordComponents;
         for (ChordComponent component in mode.chordComponents) {
-          final halfSteps = (mode.halfStep + component.halfSteps) % MusicConstants.halfStepsPerOctave;
+          final halfSteps =
+              (mode.halfStep + component.halfSteps) %
+              MusicConstants.halfStepsPerOctave;
           logger.i(
             '     ${majorKey.getKeyScaleNoteByHalfStep(halfSteps).toString().padLeft(2)}'
             ' ${component.toString().padLeft(2)}',
@@ -74,30 +77,21 @@ void main() async {
       for (final mode in Mode.values) {
         for (final progString in modeProgressions[mode]!) {
           List<Diatonic> progression = Diatonic.parse(progString);
-          String parsed;
-          {
-            StringBuffer sb = StringBuffer();
-            for (Diatonic diatonic in progression) {
-              if (sb.isNotEmpty) sb.write(' ');
-              sb.write(diatonic.label);
-            }
-            parsed = sb.toString();
-          }
 
           for (final Mode mode in Mode.values) {
-            String progChordString;
-            {
-              StringBuffer sb = StringBuffer();
-              for (Diatonic diatonic in progression) {
-                if (sb.isNotEmpty) sb.write(' ');
-                sb.write(majorKey.getKeyScaleNoteByHalfStep(diatonic.halfStep + mode.halfStep).toString());
-              }
-              progChordString = sb.toString();
-            }
+            String progChordString = progressionToString(majorKey, mode, progression);
+
             logger.i('');
-            logger.i('$majorKey ${mode.name} ${mode.isMajor}: $parsed:  "$progChordString"');
+            logger.i(
+              '$majorKey ${mode.name} ${mode.isMajor ? 'major' : 'minor'}: '
+                  '${progression.map((e) => e.label)}:'
+                  '  "$progChordString"',
+            );
             ProgressionGuessResult result = guessProgression(progChordString);
             logger.i(result.toString());
+            expect(result.majorKey, majorKey);
+            expect(result.mode, mode);
+            expect(progressionToString(majorKey, mode, result.progression).toString(), progChordString);
           }
         }
       }
@@ -111,14 +105,43 @@ void main() async {
   });
 
   test('DiatonicOrMeasure parse', () {
-    List<DiatonicOrMeasure> result = DiatonicOrMeasure.parse(musical_key.MajorKey.C, Mode.ionian, 'vi');
+    List<DiatonicOrMeasure> result = DiatonicOrMeasure.parse(
+      musical_key.MajorKey.C,
+      Mode.ionian,
+      'vi',
+    );
     logger.i(result.toString());
 
-    expect(DiatonicOrMeasure.parse(musical_key.MajorKey.C, Mode.ionian, 'vi').toString(), '[VI]');
-    expect(DiatonicOrMeasure.parse(musical_key.MajorKey.C, Mode.ionian, 'A').toString(), '[A]');
-    expect(DiatonicOrMeasure.parse(musical_key.MajorKey.C, Mode.ionian, 'vi GAdim').toString(), '[VI, GAdim]');
     expect(
-      DiatonicOrMeasure.parse(musical_key.MajorKey.C, Mode.mixolydian, 'I ii iii IV V VI vii').toString(),
+      DiatonicOrMeasure.parse(
+        musical_key.MajorKey.C,
+        Mode.ionian,
+        'vi',
+      ).toString(),
+      '[VI]',
+    );
+    expect(
+      DiatonicOrMeasure.parse(
+        musical_key.MajorKey.C,
+        Mode.ionian,
+        'A',
+      ).toString(),
+      '[A]',
+    );
+    expect(
+      DiatonicOrMeasure.parse(
+        musical_key.MajorKey.C,
+        Mode.ionian,
+        'vi GAdim',
+      ).toString(),
+      '[VI, GAdim]',
+    );
+    expect(
+      DiatonicOrMeasure.parse(
+        musical_key.MajorKey.C,
+        Mode.mixolydian,
+        'I ii iii IV V VI vii',
+      ).toString(),
       '[I, ii, iii, IV, V, VI, vii]',
     );
 
@@ -127,17 +150,35 @@ void main() async {
       DiatonicOrMeasure.parse(musical_key.MajorKey.C, Mode.mixolydian, 'viii');
       assert(false);
     } catch (e) {
-      logger.i( 'error expected: ${e}');
+      logger.i('error expected: ${e}');
     }
   });
 }
 
+String progressionToString(
+  MajorKey majorKey,
+  Mode mode,
+  List<Diatonic> progression,
+) {
+  StringBuffer sb = StringBuffer();
+  for (Diatonic diatonic in progression) {
+    if (sb.isNotEmpty) sb.write(' ');
+    sb.write(getModeTriad(majorKey, mode, diatonic.scaleOffset).toString());
+  }
+  return sb.toString();
+}
+
 class ProgressionGuessResult {
-  const ProgressionGuessResult(this.majorKey, this.mode, this.progression, this.progChordString);
+  const ProgressionGuessResult(
+    this.majorKey,
+    this.mode,
+    this.progression,
+    this.progChordString,
+  );
 
   @override
   String toString() {
-    return '$majorKey, ${mode.name}  ${mode.isMajor}: $progression:  "$progChordString"';
+    return '$majorKey, ${mode.name}  ${mode.isMajor ? 'major' : 'minor'}: $progression:  "$progChordString"';
   }
 
   final MajorKey majorKey;
@@ -146,7 +187,10 @@ class ProgressionGuessResult {
   final String progChordString;
 }
 
-ProgressionGuessResult guessProgression(String progChordString, {int beatsPerBar = 4}) {
+ProgressionGuessResult guessProgression(
+  String progChordString, {
+  int beatsPerBar = 4,
+}) {
   //  find the scale notes used and their count
   Phrase phrase = Phrase.parseString(progChordString, 0, beatsPerBar, null);
 
@@ -171,19 +215,56 @@ ProgressionGuessResult guessProgression(String progChordString, {int beatsPerBar
   for (final MajorKey majorKey in MajorKey.values) {
     for (final Mode mode in Mode.values) {
       int score = 0;
-      PentatonicScale pentatonicScale = mode.pentatonicScale;
-      for (final degree in pentatonicScale.degrees) {
-        ScaleNote note = majorKey.getKeyScaleNoteByHalfStep(mode.halfStep + degree.halfSteps);
-        // logger.i('   $note:  ${note.halfStep}  ${scaleNotes[note.halfStep]}');
-        score += (scaleNotes[note.halfStep] ?? 0);
+      for (int note = 0; note < MusicConstants.notesPerScale; note++) {
+        ScaleNote scaleNote = getModeScaleNote(majorKey, mode, note);
+
+        // logger.i('   $scaleNote:  ${scaleNote.halfStep}  ${scaleNotes[scaleNote.halfStep]}');
+        score += (scaleNotes[scaleNote.halfStep] ?? 0);
+        // logger.i('   $scaleNote:  $score');
       }
       if (score > bestScore) {
         bestScore = score;
-        bestResult = ProgressionGuessResult(majorKey, mode, [], progChordString);
-        logger.i('   bestScore:  $bestScore  at  $bestResult');
+        bestResult = ProgressionGuessResult(
+          majorKey,
+          mode,
+          [],
+          progChordString,
+        );
+        // logger.i('   bestScore:  $bestScore  at  $bestResult');
       }
     }
   }
+  if (bestResult != null) {
+    // logger.i('bestResult:  $bestScore  at  $bestResult');
+    List<Diatonic> diatonics = (bestResult.mode.isMajor
+        ? majorDiatonics
+        : minorDiatonics);
+    List<Diatonic> progression = [];
+    for (final Measure m in phrase.measures) {
+      for (final chord in m.chords) {
+        for (int note = 0; note < MusicConstants.notesPerScale; note++) {
+          ScaleChord scaleChord = getModeTriad(
+            bestResult.majorKey,
+            bestResult.mode,
+            note,
+          );
+          // logger.i('          ${scaleChord.scaleNote} ${scaleChord.scaleNote.halfStep}'
+          //     ' vs ${chord.scaleChord.scaleNote} ${chord.scaleChord.scaleNote.halfStep}');
+          if (scaleChord.scaleNote.halfStep ==
+              chord.scaleChord.scaleNote.halfStep) {
+            // logger.i('      ${note + 1} $scaleChord');
+            progression.add(diatonics[note]);
+          }
+        }
+      }
+    }
+    return ProgressionGuessResult(
+      MajorKey.C,
+      Mode.ionian,
+      progression,
+      progChordString,
+    );
+  }
 
-  return bestResult ?? ProgressionGuessResult(MajorKey.C, Mode.ionian, [], progChordString);
+  return ProgressionGuessResult(MajorKey.C, Mode.ionian, [], progChordString);
 }

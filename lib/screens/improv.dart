@@ -20,6 +20,8 @@ import '../app/app.dart';
 const Level _logTextEntry = Level.debug;
 const Level _logNotes = Level.debug;
 const Level _logProgression = Level.debug;
+const Level _logGuess = Level.info;
+const Level _logGuessDetail = Level.debug;
 
 const Map<Mode, List<String>> modeProgressions = {
   .ionian: ['I IV V I', 'I V vi IV', 'I vi IV V', 'ii V I', 'V vi'],
@@ -75,7 +77,6 @@ const Map<Mode, List<String>> modeProgressions = {
 };
 
 const _fixme =
-    ' cant enter chords,'
     ' guess key and mode from chords,'
     ' change of key or mode should be refreshed,';
 
@@ -120,41 +121,41 @@ class ProgressionGuessResult {
     this.progChordString,
   );
 
-  static ProgressionGuessResult guessProgression(
+  static ProgressionGuessResult? guessProgression(
     String progChordString, {
     int beatsPerBar = 4,
   }) {
-    const Map<Mode, int> modePriority = {
-      .ionian: 7,
-      .dorian: 4,
-      .phrygian: 3,
-      .lydian: 2,
-      .mixolydian: 6,
-      .aeolian: 5,
-      .locrian: 1,
-    };
+    // const Map<Mode, int> modePriority = {
+    //   .ionian: 2,
+    //   .mixolydian: 2,
+    //   .aeolian: 0,
+    //   .dorian: 0,
+    //   .phrygian: 0,
+    //   .lydian: 0,
+    //   .locrian: 0,
+    // };
 
-    const Map<Diatonic, int> diatonicPriority = {
-      .major_I: 14,
-      .mm_ii: 1,
-      .major_iii: 3,
-      .major_IV: 12,
-      .major_V: 13,
-      .mm_VI: 5,
-      .major_vii: 2,
-      .minor_i: 13,
-      .minor_II: 4,
-      .minor_III: 3,
-      .minor_iv: 10,
-      .minor_v: 11,
-      .mm_vi: 4,
-      .minor_VII: 3,
-    };
+    // const Map<Diatonic, int> diatonicPriority = {
+    //   .major_I: 4,
+    //   .mm_ii: 0,
+    //   .major_iii: 0,
+    //   .major_IV: 3,
+    //   .major_V: 4,
+    //   .mm_VI: 0,
+    //   .major_vii: 0,
+    //   .minor_i: 4,
+    //   .minor_II: 0,
+    //   .minor_III: 0,
+    //   .minor_iv: 3,
+    //   .minor_v: 4,
+    //   .mm_vi: 0,
+    //   .minor_VII: 0,
+    // };
 
     //  find the scale notes used and their count
     Phrase phrase = Phrase.parseString(progChordString, 0, beatsPerBar, null);
 
-    logger.i('guessProgression: "$progChordString"  => $phrase');
+    logger.log(_logGuess, 'guessProgression: "$progChordString"  => $phrase');
 
     List<Chord> chords = [];
     Map<int, int> scaleNotes = {};
@@ -168,7 +169,7 @@ class ProgressionGuessResult {
         chords.add(chord);
       }
     }
-    logger.i('  "$progChordString"  => $chords: ${scaleNotes}');
+    // logger.log(_logGuess, '  "$progChordString"  => $chords: ${scaleNotes}');
 
     int bestScore = 0;
     ProgressionGuessResult? bestResult;
@@ -176,29 +177,34 @@ class ProgressionGuessResult {
       for (final Mode mode in Mode.values) {
         //  score based on note match
         int score = 0;
-        for (int note = 0; note < MusicConstants.notesPerScale; note++) {
-          ScaleNote scaleNote = getModeScaleNote(majorKey, mode, note);
-          score += (scaleNotes[scaleNote.halfStep] ?? 0);
-        }
 
         //  add the score for the progression
         ProgressionGuessResult result;
         {
-          // logger.i('bestResult:  $bestScore  at  $bestResult');
-          List<Diatonic> diatonics = (mode.isMajor
-              ? majorDiatonics
-              : minorDiatonics);
+          // logger.log(_logGuess,'bestResult:  $bestScore  at  $bestResult');
+          final List<Diatonic> diatonics = mode.diatonics;
           List<Diatonic> progression = [];
           for (final Measure m in phrase.measures) {
             for (final chord in m.chords) {
               for (int note = 0; note < MusicConstants.notesPerScale; note++) {
                 ScaleChord scaleChord = getModeTriad(majorKey, mode, note);
-                // logger.i('          ${scaleChord.scaleNote} ${scaleChord.scaleNote.halfStep}'
-                //     ' vs ${chord.scaleChord.scaleNote} ${chord.scaleChord.scaleNote.halfStep}');
                 if (scaleChord.scaleNote.halfStep ==
                     chord.scaleChord.scaleNote.halfStep) {
-                  // logger.i('      ${note + 1} $scaleChord');
-                  progression.add(diatonics[note]);
+                  // logger.log(_logGuess,'      ${note + 1} $scaleChord');
+                  final Diatonic diatonic = diatonics[note];
+                  progression.add(diatonic);
+                  // score += diatonicPriority[diatonic]!;
+                  score +=
+                      scaleChord.chordDescriptor ==
+                          chord.scaleChord.chordDescriptor
+                      ? 2
+                      : 0;
+                  logger.log(
+                    _logGuessDetail,
+                    '     $majorKey ${mode.name} ${note + 1}:  $scaleChord'
+                    ' vs ${chord.scaleChord} ',
+                  );
+                  break;
                 }
               }
             }
@@ -210,9 +216,7 @@ class ProgressionGuessResult {
             progressionToString(majorKey, mode, progression),
           );
 
-          for (Diatonic diatonic in progression) {
-            score += diatonicPriority[diatonic]!;
-          }
+          if (score > 0) logger.log(_logGuess, 'score: $score: $result');
         }
 
         if (
@@ -221,57 +225,28 @@ class ProgressionGuessResult {
             ( //  use the better score
             score > bestScore ||
                 ( //  choose by mode priority on a match
-                score == bestScore &&
-                    modePriority[mode]! > modePriority[bestResult!.mode]!))) {
+                score == bestScore && mode == _selectedMode))) {
           bestScore = score;
           bestResult = result;
+          logger.log(_logGuess, 'score: $score: $result');
         }
       }
     }
-    if (bestResult != null) {
-      return bestResult;
-      //   // logger.i('bestResult:  $bestScore  at  $bestResult');
-      //   List<Diatonic> diatonics = (bestResult.mode.isMajor
-      //       ? majorDiatonics
-      //       : minorDiatonics);
-      //   List<Diatonic> progression = [];
-      //   for (final Measure m in phrase.measures) {
-      //     for (final chord in m.chords) {
-      //       for (int note = 0; note < MusicConstants.notesPerScale; note++) {
-      //         ScaleChord scaleChord = getModeTriad(
-      //           bestResult.majorKey,
-      //           bestResult.mode,
-      //           note,
-      //         );
-      //         // logger.i('          ${scaleChord.scaleNote} ${scaleChord.scaleNote.halfStep}'
-      //         //     ' vs ${chord.scaleChord.scaleNote} ${chord.scaleChord.scaleNote.halfStep}');
-      //         if (scaleChord.scaleNote.halfStep ==
-      //             chord.scaleChord.scaleNote.halfStep) {
-      //           // logger.i('      ${note + 1} $scaleChord');
-      //           progression.add(diatonics[note]);
-      //         }
-      //       }
-      //     }
-      //   }
-      //   return ProgressionGuessResult(
-      //     bestResult.majorKey,
-      //     bestResult.mode,
-      //     progression,
-      //     progChordString,
-      //   );
-    }
 
-    return ProgressionGuessResult(
-      musical_key.MajorKey.C,
-      Mode.ionian,
-      [],
-      progChordString,
-    );
+    logger.log(_logGuess, 'bestResult: $bestScore: $bestResult');
+
+    return bestResult;
+  }
+
+  String progressionAsString() {
+    return progression.map((e) => e.label).join(' ');
   }
 
   @override
   String toString() {
-    return '$majorKey, ${mode.name}  ${mode.isMajor ? 'major' : 'minor'}: $progression:  "$progChordString"';
+    return '$majorKey ${mode.name} ${mode.isMajor ? 'major' : 'minor'}: '
+        '${progressionAsString()}'
+        ':  $progChordString';
   }
 
   final musical_key.MajorKey majorKey;
@@ -300,12 +275,12 @@ class Improv extends StatefulWidget {
   Improv({super.key});
 
   @override
-  ImprovState createState() => ImprovState();
+  _ImprovState createState() => _ImprovState();
 
   static const String routeName = 'improv';
 }
 
-class ImprovState extends State<Improv> {
+class _ImprovState extends State<Improv> {
   @override
   void initState() {
     super.initState();
@@ -403,17 +378,17 @@ class ImprovState extends State<Improv> {
 
     List<DropdownMenuItem<String>> _progressionDropDownMenuList = [];
     {
-      for (String progression in modeProgressions[_selectedMode]!) {
+      for (String p in modeProgressions[_selectedMode]!) {
         _progressionDropDownMenuList.add(
           appDropdownMenuItem<String>(
-            value: progression,
+            value: p,
             child: AppWrap(
               children: [
                 SizedBox(
                   width:
                       8 * _defaultChordFontSize, //  max width of chars expected
                   child: Text(
-                    progression,
+                    p,
                     style: _chordTextStyle,
                     softWrap: false,
                     textAlign: TextAlign.left,
@@ -443,10 +418,52 @@ class ImprovState extends State<Improv> {
             focusNode: FocusNode(),
             child: Column(
               children: [
+                //  title row
                 AppWrapFullWidth(
                   alignment: WrapAlignment.start,
                   spacing: 2,
                   children: <Widget>[
+                    //  improve chord entry
+                    // const AppSpace(),
+                    // Text('Measures:', style: _chordTextStyle),
+                    const AppSpace(),
+                    Container(
+                      // alignment: .topLeft,
+                      padding: const EdgeInsets.all(16.0),
+                      color: theme.colorScheme.surface,
+                      child: AppTextField(
+                        controller: improvEntryController,
+                        focusNode: improvEntryFocusNode,
+                        minLines: 1,
+                        maxLines: 1,
+                        fontSize: 1.5 * _defaultChordFontSize,
+                        fontWeight: .normal,
+                        width: MediaQuery.of(context).size.width * 0.16,
+                        border: .none,
+                        onSubmitted: (value) {
+                          setState(() {
+                            _updateFromGuess();
+                            FocusScope.of(context)
+                                .requestFocus(improvEntryFocusNode);
+                          });
+                        },
+                      ),
+                    ),
+                    //  measures clear
+                    appIconButton(
+                      icon: const Icon(Icons.clear),
+                      iconSize: 1.25 * chordFontSize,
+                      onPressed: (() {
+                        improvEntryController.clear();
+                        app.clearMessage();
+                        setState(() {
+                          FocusScope.of(context)
+                              .requestFocus(improvEntryFocusNode);
+                          //_lastSelectedSong = null;
+                        });
+                      }),
+                    ),
+
                     //  key change
                     AppWrap(
                       children: [
@@ -531,16 +548,29 @@ class ImprovState extends State<Improv> {
                       ],
                     ),
                     const AppSpace(),
-                    // Text('Progressions:', style: _chordTextStyle),
+                    Text('Progressions:', style: _chordTextStyle),
                     appDropdownButton<String>(
                       _progressionDropDownMenuList,
                       onChanged: (value) {
+                        logger.i('_progressionDropDownMenuList value: $value');
                         if (value != null) {
-                          setState(() {
-                            _selectedProgression = value;
-                            progEntryController.text = value;
-                            _computeSelectedProgression();
-                          });
+                          String prog;
+                          try {
+                            prog = progressionToString(
+                              _selectedKey,
+                              _selectedMode,
+                              Diatonic.parse(value),
+                            );
+                            setState(() {
+                              progEntryController.text = value;
+                              logger.i(
+                                'progEntryController.text: ${progEntryController.text}  => $prog',
+                              );
+                              improvEntryController.text = prog;
+                              _selectedProgression = null;
+                              _updateFromGuess();
+                            });
+                          } catch (e) {}
                         }
                       },
                       value: _selectedProgression,
@@ -583,15 +613,12 @@ class ImprovState extends State<Improv> {
                                 sb.write(dm.measure!.toMarkup());
                               }
                             }
+
                             String parsable = sb.toString().trim();
-                            logger.i('parsable: $parsable');
+                            logger.log(_logGuess, 'parsable: $parsable');
                             improvEntryController.text = parsable;
 
-                            setState(() {
-                              checkSong();
-                              FocusScope.of(context)
-                                  .requestFocus(improvEntryFocusNode);
-                            });
+                            _updateFromGuess();
                           } catch (e) {}
 
                           FocusScope.of(context)
@@ -604,53 +631,15 @@ class ImprovState extends State<Improv> {
                       icon: const Icon(Icons.clear),
                       iconSize: 1.25 * chordFontSize,
                       onPressed: (() {
-                        app.clearMessage();
                         setState(() {
+                          app.clearMessage();
                           FocusScope.of(context)
                               .requestFocus(progEntryFocusNode);
                         });
                       }),
                     ),
 
-                    const AppSpace(),
-                    Text('Measures:', style: _chordTextStyle),
-                    const AppSpace(),
-                    Container(
-                      // alignment: .topLeft,
-                      padding: const EdgeInsets.all(16.0),
-                      color: theme.colorScheme.surface,
-                      child: AppTextField(
-                        controller: improvEntryController,
-                        focusNode: improvEntryFocusNode,
-                        minLines: 1,
-                        maxLines: 1,
-                        fontSize: 1.5 * _defaultChordFontSize,
-                        fontWeight: .normal,
-                        width: MediaQuery.of(context).size.width * 0.16,
-                        border: .none,
-                        onSubmitted: (value) {
-                          setState(() {
-                            checkSong();
-                            FocusScope.of(context)
-                                .requestFocus(improvEntryFocusNode);
-                          });
-                        },
-                      ),
-                    ),
-                    //  measures clear
-                    appIconButton(
-                      icon: const Icon(Icons.clear),
-                      iconSize: 1.25 * chordFontSize,
-                      onPressed: (() {
-                        improvEntryController.clear();
-                        app.clearMessage();
-                        setState(() {
-                          FocusScope.of(context)
-                              .requestFocus(improvEntryFocusNode);
-                          //_lastSelectedSong = null;
-                        });
-                      }),
-                    ),
+                    //  warning/error messages
                     app.messageTextWidget(),
                   ],
                 ),
@@ -675,13 +664,33 @@ class ImprovState extends State<Improv> {
     );
   }
 
+  void _updateFromGuess() {
+    if (improvEntryController.text.isEmpty) return;
+    ProgressionGuessResult? guess = ProgressionGuessResult.guessProgression(
+      improvEntryController.text,
+    );
+
+    if (guess != null) {
+      logger.log(_logGuess, 'valid guess: $guess');
+      _selectedKey = guess.majorKey;
+      _selectedMode = guess.mode;
+      _selectedProgression = guess.progressionAsString();
+      progEntryController.text = _selectedProgression ?? '';
+      _selectedProgression = null;
+      _computeSelectedProgression();
+    }
+
+    checkSong();
+    FocusScope.of(context).requestFocus(improvEntryFocusNode);
+  }
+
   void _computeSelectedProgression() {
     if (_selectedProgression == null) return;
     List<Diatonic> progression = [];
     try {
       progression = Diatonic.parse(_selectedProgression!);
     } catch (e) {
-      logger.i('Diatonic.parse error: $e');
+      logger.log(_logGuess, 'Diatonic.parse error: $e');
       return;
     }
 
@@ -699,7 +708,7 @@ class ImprovState extends State<Improv> {
     );
     logger.log(
       _logProgression,
-      '     majorDiatonics: ${majorDiatonics.map((e) => e.halfStep)}',
+      '     diatonics: ${_selectedMode.diatonics.map((e) => e.halfStep)}',
     );
     logger.log(
       _logProgression,
@@ -1141,7 +1150,7 @@ class DiatonicOrMeasure {
 
       Diatonic? diatonic;
       final String lowCaseLabel = diatonicLabel.toLowerCase();
-      for (Diatonic d in (mode.isMajor ? majorDiatonics : minorDiatonics)) {
+      for (Diatonic d in mode.diatonics) {
         if (lowCaseLabel == d.label.toLowerCase()) {
           diatonic = d;
           break;

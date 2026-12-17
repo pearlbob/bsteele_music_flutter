@@ -67,35 +67,78 @@ void main() async {
     }
   });
 
+  test('improv samples', () {
+    String progChordString;
+    ProgressionGuessResult? result;
+
+    progChordString = 'Am E';
+    result = ProgressionGuessResult.guessProgression(progChordString);
+    logger.i('${progChordString.padRight(10)}  $result');
+    assert(result != null);
+
+    progChordString = 'A C G D';
+    result = ProgressionGuessResult.guessProgression(progChordString);
+    logger.i('${progChordString.padRight(10)}  $result');
+    assert(result != null);
+
+    progChordString = 'Em C';
+    result = ProgressionGuessResult.guessProgression(progChordString);
+    logger.i('${progChordString.padRight(10)}  $result');
+    assert(result != null);
+
+    progChordString = 'D D C G';
+    result = ProgressionGuessResult.guessProgression(progChordString);
+    logger.i('${progChordString.padRight(10)}  $result');
+    assert(result != null);
+
+    progChordString = 'D C B Bb';
+    result = ProgressionGuessResult.guessProgression(progChordString);
+    logger.i('${progChordString.padRight(10)}  $result');
+    assert(result != null);
+  });
+
+  test('all triads', () {
+    for (final mode in Mode.byPopularity) {
+      for (final MajorKey majorKey in MajorKey.values) {
+        StringBuffer sb = StringBuffer();
+        for (int note = 0; note < MusicConstants.notesPerScale; note++) {
+          sb.write(
+            '${getModeTriad(majorKey, mode, note).toMarkup().padRight(5)} ',
+          );
+        }
+        logger.i(
+          '${majorKey.toMarkup().padRight(2)} ${mode.name.toString().padRight(10)}:  ${sb.toString()}',
+        );
+      }
+    }
+  });
+
   test('improv guess', () {
     for (final MajorKey majorKey in MajorKey.values) {
       for (final mode in Mode.values) {
         for (final progString in modeProgressions[mode]!) {
           List<Diatonic> progression = Diatonic.parse(progString);
 
-          for (final Mode mode in Mode.values) {
-            String progChordString = progressionToString(
-              majorKey,
-              mode,
-              progression,
-            );
+          String progChordString = progressionToString(
+            majorKey,
+            mode,
+            progression,
+          );
 
-            logger.i('');
-            logger.i(
-              '$majorKey ${mode.name} ${mode.isMajor ? 'major' : 'minor'}: '
-              '${progression.map((e) => e.label)}:'
-              '  "$progChordString"',
-            );
-            ProgressionGuessResult result = ProgressionGuessResult.guessProgression(progChordString);
-            logger.i(result.toString());
-            if (result.majorKey != majorKey ||
-                result.mode != mode ||
-                result.progChordString != progChordString) {
-              logger.i('not: $result');
-            }
-            // expect(result.majorKey, majorKey);
-            //  expect(result.mode, mode);
-            // expect(progressionToString(majorKey, mode, result.progression).toString(), progChordString);
+          logger.i('');
+          logger.i(
+            '$majorKey ${mode.name} ${mode.isMajor ? 'major' : 'minor'}: '
+            '${progression.map((e) => e.label)}:'
+            '  "$progChordString"',
+          );
+          ProgressionGuessResult? result =
+              ProgressionGuessResult.guessProgression(progChordString);
+          logger.i(result.toString());
+          assert(result != null);
+          if (result?.majorKey != majorKey ||
+              result?.mode != mode ||
+              result?.progChordString != progChordString) {
+            logger.i('not: $result');
           }
         }
       }
@@ -158,6 +201,3 @@ void main() async {
     }
   });
 }
-
-
-

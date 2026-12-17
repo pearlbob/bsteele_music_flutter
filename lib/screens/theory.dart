@@ -262,14 +262,9 @@ class TheoryState extends State<TheoryWidget> {
                         Container(color: _backgroundColor, child: _modesTable()),
 
                         tallSpace,
-                        _title('Major Diatonics'),
-                        const AppSpace(),
-                        Container(color: _backgroundColor, child: _majorDiatonicsTable()),
-
-                        tallSpace,
-                        _title('Minor Diatonics'),
-                        const AppSpace(),
-                        Container(color: _backgroundColor, child: _minorDiatonicsTable()),
+                        _title('Diatonics'),
+                                       const AppSpace(),
+                        Container(color: _backgroundColor, child: Text('fixme')),
                         tallSpace,
                         _title('Instrument Pitches'),
                         const AppSpace(),
@@ -880,385 +875,195 @@ class TheoryState extends State<TheoryWidget> {
     return Table(children: children, columnWidths: widths, border: TableBorder.all());
   }
 
-  Table _majorDiatonicsTable() {
-    final tableRows = <TableRow>[];
-
-    //  major diatonic names
-    {
-      List<Widget> row = [];
-      row.add(
-        Container(
-          padding: _padding,
-          alignment: .centerRight,
-          child: Text('Major Key', style: _boldStyle),
-        ),
-      );
-      for (var diatonic in MajorDiatonic.values) {
-        row.add(
-          Container(
-            padding: _padding,
-            alignment: .center,
-            child: Text(diatonic.name, style: _boldStyle),
-          ),
-        );
-      }
-      tableRows.add(TableRow(children: row));
-    }
-
-    for (var key in musical_key.MajorKey.values) {
-      List<Widget> row = [];
-      row.add(
-        Container(
-          padding: _padding,
-          alignment: .centerRight,
-          child: Text('${key.name} ', style: _style),
-        ),
-      );
-      int diatonicDegrees = MajorDiatonic.values.length;
-      for (var diatonicDegree = 0; diatonicDegree < diatonicDegrees; diatonicDegree++) {
-        row.add(
-          Container(
-            padding: _padding,
-            alignment: .center,
-            child: Text(key.getMajorDiatonicByDegree(diatonicDegree).toString(), style: _style),
-          ),
-        );
-      }
-      tableRows.add(TableRow(children: row));
-    }
-    // sb.append("<tr><td style=\"padding: 15px; \">" + key.toString() + " " + key.sharpsFlatsToString() +
-    // "</td>");
-    // for (MusicConstant.MajorDiatonic majorDiatonic : MusicConstant.MajorDiatonic.values()) {
-    //
-    // ScaleChord builtScaleChord = key.getMajorDiatonicByDegree(majorDiatonic.ordinal());
-    //
-    // ArrayList<ScaleChord> scaleChords = new ArrayList<>();
-    // scaleChords.add(builtScaleChord);
-    //
-    // sb.append("<td style=\"padding: 15px; \">"
-    // + builtScaleChord.toString()
-    // + "</td>");
-    // }
-    // sb.append("</tr>\n");
-    // }
-    // sb.append("  </table>\n");
-    // sb.append("<p> </p>\n");
-    //
-    // //  major chord details
-    // sb.append(
-    // "<table border=\"2\" style=\"border-collapse: collapse;\">\n" +
-    // "<tr><th>Key</th>" +
-    // "<th>Tonic</th>" +
-    // "<th>Chord</th>" +
-    // "<th>Formula</th>" +
-    // "<th>Notes</th>" +
-    // "</tr>");
-    //
-    // String style = " style=\"padding-left: 15px; padding-right: 15px;\"";
-    // for (Key key : Key.values()) {
-    // for (MusicConstant.MajorDiatonic majorDiatonic : MusicConstant.MajorDiatonic.values()) {
-    //
-    // ScaleChord builtScaleChord = key.getMajorDiatonicByDegree(majorDiatonic.ordinal());
-    //
-    // ArrayList<ScaleChord> scaleChords = new ArrayList<>();
-    // scaleChords.add(builtScaleChord);
-    //
-    // sb.append("<tr><td" + style + ">" + key.toString() + " " + key.sharpsFlatsToString() + "</td><td>"
-    // + majorDiatonic.name()
-    // + "</td><td" + style + ">"
-    // + builtScaleChord.toString()
-    // + "</td><td" + style + ">");
-    // boolean first = true;
-    // for (ChordComponent chordComponent : builtScaleChord.getChordComponents()) {
-    // if (first)
-    // first = false;
-    // else
-    // sb.append(" ");
-    // sb.append(chordComponent.getShortName());
-    // }
-    // sb.append("</td><td" + style + ">\n");
-    //
-    // sb.append(chordComponentScaleNotesToString(key, builtScaleChord.getScaleNote().getHalfStep(), builtScaleChord));
-    // sb.append("</td></tr>\n");
-    // }
-    // }
-    // sb.append(
-    // "  </table>\n");
-    //
-    // //  minor
-    // sb.append(
-    // "<p>Minor</p>"
-    // + "<table border=\"2\" style=\"border-collapse: collapse;\">\n" +
-    // "<tr><th>Key</th><th>i</th>" +
-    // "<th>ii</th>" +
-    // "<th>III</th>" +
-    // "<th>iv</th>" +
-    // "<th>v</th>" +
-    // "<th>VI</th>" +
-    // "<th>VII</th>" +
-    // "</tr>");
-    //
-    // for (Key key : Key.values()) {
-    // sb.append("<tr><td style=\"padding: 15px; \">" + key.getMinorScaleChord().toString()
-    // + " " + key.sharpsFlatsToString() + "</td>");
-    //
-    // for (MusicConstant.MinorDiatonic minorDiatonic : MusicConstant.MinorDiatonic.values()) {
-    //
-    // ScaleChord builtScaleChord = key.getMinorDiatonicByDegree(minorDiatonic.ordinal());
-    //
-    // ArrayList<ScaleChord> scaleChords = new ArrayList<>();
-    // scaleChords.add(builtScaleChord);
-    //
-    // sb.append("<td style=\"padding: 15px; \">"
-    // + builtScaleChord.toString()
-    // + "</td>");
-    // }
-    // sb.append("</tr>\n");
-    // }
-    // sb.append("  </table>\n");
-    // sb.append("<p> </p>\n");
-    //
-    //
-    // //  details
-    // sb.append(
-    // "<table border=\"2\" style=\"border-collapse: collapse;\">\n" +
-    // "<tr><th>Key</th>" +
-    // "<th>Tonic</th>" +
-    // "<th>Chord</th>" +
-    // "<th>Formula</th>" +
-    // "<th>Notes</th>" +
-    // "</tr>");
-    //
-    // style = " style=\"padding-left: 15px; padding-right: 15px;\"";
-    // for (Key key : Key.values()) {
-    // for (MusicConstant.MinorDiatonic minorDiatonic : MusicConstant.MinorDiatonic.values()) {
-    //
-    // ScaleChord builtScaleChord = key.getMinorDiatonicByDegree(minorDiatonic.ordinal());
-    //
-    // ArrayList<ScaleChord> scaleChords = new ArrayList<>();
-    // scaleChords.add(builtScaleChord);
-    //
-    // sb.append("<tr><td" + style + ">" + key.getMinorScaleChord().toString() + " " + key
-    //     .sharpsFlatsToString() + "</td><td>"
-    // + minorDiatonic.name()
-    // + "</td><td" + style + ">"
-    // + builtScaleChord.toString()
-    // + "</td><td" + style + ">");
-    // boolean first = true;
-    // for (ChordComponent chordComponent : builtScaleChord.getChordComponents()) {
-    // if (first)
-    // first = false;
-    // else
-    // sb.append(" ");
-    // sb.append(chordComponent.getShortName());
-    // }
-    // sb.append("</td><td" + style + ">\n");
-    //
-    // sb.append(chordComponentScaleNotesToString(key, builtScaleChord.getScaleNote().getHalfStep(), builtScaleChord));
-    // sb.append("</td></tr>\n");
-    // }
-    // }
-    // sb.append(
-    // "  </table>\n");
-    // return sb.toString();
-
-    Map<int, TableColumnWidth> widths = {};
-    for (var i = 0; i < MajorDiatonic.values.length + 1; i++) {
-      widths[i] = const IntrinsicColumnWidth(flex: 1);
-    }
-
-    return Table(children: tableRows, columnWidths: widths, border: TableBorder.all());
-  }
-
-  Table _minorDiatonicsTable() {
-    final tableRows = <TableRow>[];
-
-    //  major diatonic names
-    {
-      List<Widget> row = [];
-      row.add(
-        Container(
-          padding: _padding,
-          alignment: .centerRight,
-          child: Text('Minor Key', style: _boldStyle),
-        ),
-      );
-      for (var diatonic in MinorDiatonic.values) {
-        row.add(
-          Container(
-            padding: _padding,
-            alignment: .center,
-            child: Text(diatonic.name, style: _boldStyle),
-          ),
-        );
-      }
-      tableRows.add(TableRow(children: row));
-    }
-
-    for (var key in musical_key.MajorKey.values) {
-      List<Widget> row = [];
-      row.add(
-        Container(
-          padding: _padding,
-          alignment: .centerRight,
-          child: Text('${key.getMinorKey()} ', style: _style),
-        ),
-      );
-      int diatonicDegrees = MinorDiatonic.values.length;
-      for (var diatonicDegree = 0; diatonicDegree < diatonicDegrees; diatonicDegree++) {
-        row.add(
-          Container(
-            padding: _padding,
-            alignment: .center,
-            child: Text(key.getMinorDiatonicByDegree(diatonicDegree).toString(), style: _style),
-          ),
-        );
-      }
-      tableRows.add(TableRow(children: row));
-    }
-    // sb.append("<tr><td style=\"padding: 15px; \">" + key.toString() + " " + key.sharpsFlatsToString() +
-    // "</td>");
-    // for (MusicConstant.MajorDiatonic majorDiatonic : MusicConstant.MajorDiatonic.values()) {
-    //
-    // ScaleChord builtScaleChord = key.getMajorDiatonicByDegree(majorDiatonic.ordinal());
-    //
-    // ArrayList<ScaleChord> scaleChords = new ArrayList<>();
-    // scaleChords.add(builtScaleChord);
-    //
-    // sb.append("<td style=\"padding: 15px; \">"
-    // + builtScaleChord.toString()
-    // + "</td>");
-    // }
-    // sb.append("</tr>\n");
-    // }
-    // sb.append("  </table>\n");
-    // sb.append("<p> </p>\n");
-    //
-    // //  major chord details
-    // sb.append(
-    // "<table border=\"2\" style=\"border-collapse: collapse;\">\n" +
-    // "<tr><th>Key</th>" +
-    // "<th>Tonic</th>" +
-    // "<th>Chord</th>" +
-    // "<th>Formula</th>" +
-    // "<th>Notes</th>" +
-    // "</tr>");
-    //
-    // String style = " style=\"padding-left: 15px; padding-right: 15px;\"";
-    // for (Key key : Key.values()) {
-    // for (MusicConstant.MajorDiatonic majorDiatonic : MusicConstant.MajorDiatonic.values()) {
-    //
-    // ScaleChord builtScaleChord = key.getMajorDiatonicByDegree(majorDiatonic.ordinal());
-    //
-    // ArrayList<ScaleChord> scaleChords = new ArrayList<>();
-    // scaleChords.add(builtScaleChord);
-    //
-    // sb.append("<tr><td" + style + ">" + key.toString() + " " + key.sharpsFlatsToString() + "</td><td>"
-    // + majorDiatonic.name()
-    // + "</td><td" + style + ">"
-    // + builtScaleChord.toString()
-    // + "</td><td" + style + ">");
-    // boolean first = true;
-    // for (ChordComponent chordComponent : builtScaleChord.getChordComponents()) {
-    // if (first)
-    // first = false;
-    // else
-    // sb.append(" ");
-    // sb.append(chordComponent.getShortName());
-    // }
-    // sb.append("</td><td" + style + ">\n");
-    //
-    // sb.append(chordComponentScaleNotesToString(key, builtScaleChord.getScaleNote().getHalfStep(), builtScaleChord));
-    // sb.append("</td></tr>\n");
-    // }
-    // }
-    // sb.append(
-    // "  </table>\n");
-    //
-    // //  minor
-    // sb.append(
-    // "<p>Minor</p>"
-    // + "<table border=\"2\" style=\"border-collapse: collapse;\">\n" +
-    // "<tr><th>Key</th><th>i</th>" +
-    // "<th>ii</th>" +
-    // "<th>III</th>" +
-    // "<th>iv</th>" +
-    // "<th>v</th>" +
-    // "<th>VI</th>" +
-    // "<th>VII</th>" +
-    // "</tr>");
-    //
-    // for (Key key : Key.values()) {
-    // sb.append("<tr><td style=\"padding: 15px; \">" + key.getMinorScaleChord().toString()
-    // + " " + key.sharpsFlatsToString() + "</td>");
-    //
-    // for (MusicConstant.MinorDiatonic minorDiatonic : MusicConstant.MinorDiatonic.values()) {
-    //
-    // ScaleChord builtScaleChord = key.getMinorDiatonicByDegree(minorDiatonic.ordinal());
-    //
-    // ArrayList<ScaleChord> scaleChords = new ArrayList<>();
-    // scaleChords.add(builtScaleChord);
-    //
-    // sb.append("<td style=\"padding: 15px; \">"
-    // + builtScaleChord.toString()
-    // + "</td>");
-    // }
-    // sb.append("</tr>\n");
-    // }
-    // sb.append("  </table>\n");
-    // sb.append("<p> </p>\n");
-    //
-    //
-    // //  details
-    // sb.append(
-    // "<table border=\"2\" style=\"border-collapse: collapse;\">\n" +
-    // "<tr><th>Key</th>" +
-    // "<th>Tonic</th>" +
-    // "<th>Chord</th>" +
-    // "<th>Formula</th>" +
-    // "<th>Notes</th>" +
-    // "</tr>");
-    //
-    // style = " style=\"padding-left: 15px; padding-right: 15px;\"";
-    // for (Key key : Key.values()) {
-    // for (MusicConstant.MinorDiatonic minorDiatonic : MusicConstant.MinorDiatonic.values()) {
-    //
-    // ScaleChord builtScaleChord = key.getMinorDiatonicByDegree(minorDiatonic.ordinal());
-    //
-    // ArrayList<ScaleChord> scaleChords = new ArrayList<>();
-    // scaleChords.add(builtScaleChord);
-    //
-    // sb.append("<tr><td" + style + ">" + key.getMinorScaleChord().toString() + " " + key
-    //     .sharpsFlatsToString() + "</td><td>"
-    // + minorDiatonic.name()
-    // + "</td><td" + style + ">"
-    // + builtScaleChord.toString()
-    // + "</td><td" + style + ">");
-    // boolean first = true;
-    // for (ChordComponent chordComponent : builtScaleChord.getChordComponents()) {
-    // if (first)
-    // first = false;
-    // else
-    // sb.append(" ");
-    // sb.append(chordComponent.getShortName());
-    // }
-    // sb.append("</td><td" + style + ">\n");
-    //
-    // sb.append(chordComponentScaleNotesToString(key, builtScaleChord.getScaleNote().getHalfStep(), builtScaleChord));
-    // sb.append("</td></tr>\n");
-    // }
-    // }
-    // sb.append(
-    // "  </table>\n");
-    // return sb.toString();
-
-    Map<int, TableColumnWidth> widths = {};
-    for (var i = 0; i < MajorDiatonic.values.length + 1; i++) {
-      widths[i] = const IntrinsicColumnWidth(flex: 1);
-    }
-
-    return Table(children: tableRows, columnWidths: widths, border: TableBorder.all());
-  }
+  // Table _diatonicsTable() {
+  //   final tableRows = <TableRow>[];
+  //
+  //   //  major diatonic names
+  //   {
+  //     List<Widget> row = [];
+  //     row.add(
+  //       Container(
+  //         padding: _padding,
+  //         alignment: .centerRight,
+  //         child: Text('Major Key', style: _boldStyle),
+  //       ),
+  //     );
+  //     for (var diatonic in MajorDiatonic.values) {
+  //       row.add(
+  //         Container(
+  //           padding: _padding,
+  //           alignment: .center,
+  //           child: Text(diatonic.name, style: _boldStyle),
+  //         ),
+  //       );
+  //     }
+  //     tableRows.add(TableRow(children: row));
+  //   }
+  //
+  //   for (var key in musical_key.MajorKey.values) {
+  //     List<Widget> row = [];
+  //     row.add(
+  //       Container(
+  //         padding: _padding,
+  //         alignment: .centerRight,
+  //         child: Text('${key.name} ', style: _style),
+  //       ),
+  //     );
+  //     int diatonicDegrees = MajorDiatonic.values.length;
+  //     for (var diatonicDegree = 0; diatonicDegree < diatonicDegrees; diatonicDegree++) {
+  //       row.add(
+  //         Container(
+  //           padding: _padding,
+  //           alignment: .center,
+  //           child: Text(key.getMajorDiatonicByDegree(diatonicDegree).toString(), style: _style),
+  //         ),
+  //       );
+  //     }
+  //     tableRows.add(TableRow(children: row));
+  //   }
+  //   // sb.append("<tr><td style=\"padding: 15px; \">" + key.toString() + " " + key.sharpsFlatsToString() +
+  //   // "</td>");
+  //   // for (MusicConstant.MajorDiatonic majorDiatonic : MusicConstant.MajorDiatonic.values()) {
+  //   //
+  //   // ScaleChord builtScaleChord = key.getMajorDiatonicByDegree(majorDiatonic.ordinal());
+  //   //
+  //   // ArrayList<ScaleChord> scaleChords = new ArrayList<>();
+  //   // scaleChords.add(builtScaleChord);
+  //   //
+  //   // sb.append("<td style=\"padding: 15px; \">"
+  //   // + builtScaleChord.toString()
+  //   // + "</td>");
+  //   // }
+  //   // sb.append("</tr>\n");
+  //   // }
+  //   // sb.append("  </table>\n");
+  //   // sb.append("<p> </p>\n");
+  //   //
+  //   // //  major chord details
+  //   // sb.append(
+  //   // "<table border=\"2\" style=\"border-collapse: collapse;\">\n" +
+  //   // "<tr><th>Key</th>" +
+  //   // "<th>Tonic</th>" +
+  //   // "<th>Chord</th>" +
+  //   // "<th>Formula</th>" +
+  //   // "<th>Notes</th>" +
+  //   // "</tr>");
+  //   //
+  //   // String style = " style=\"padding-left: 15px; padding-right: 15px;\"";
+  //   // for (Key key : Key.values()) {
+  //   // for (MusicConstant.MajorDiatonic majorDiatonic : MusicConstant.MajorDiatonic.values()) {
+  //   //
+  //   // ScaleChord builtScaleChord = key.getMajorDiatonicByDegree(majorDiatonic.ordinal());
+  //   //
+  //   // ArrayList<ScaleChord> scaleChords = new ArrayList<>();
+  //   // scaleChords.add(builtScaleChord);
+  //   //
+  //   // sb.append("<tr><td" + style + ">" + key.toString() + " " + key.sharpsFlatsToString() + "</td><td>"
+  //   // + majorDiatonic.name()
+  //   // + "</td><td" + style + ">"
+  //   // + builtScaleChord.toString()
+  //   // + "</td><td" + style + ">");
+  //   // boolean first = true;
+  //   // for (ChordComponent chordComponent : builtScaleChord.getChordComponents()) {
+  //   // if (first)
+  //   // first = false;
+  //   // else
+  //   // sb.append(" ");
+  //   // sb.append(chordComponent.getShortName());
+  //   // }
+  //   // sb.append("</td><td" + style + ">\n");
+  //   //
+  //   // sb.append(chordComponentScaleNotesToString(key, builtScaleChord.getScaleNote().getHalfStep(), builtScaleChord));
+  //   // sb.append("</td></tr>\n");
+  //   // }
+  //   // }
+  //   // sb.append(
+  //   // "  </table>\n");
+  //   //
+  //   // //  minor
+  //   // sb.append(
+  //   // "<p>Minor</p>"
+  //   // + "<table border=\"2\" style=\"border-collapse: collapse;\">\n" +
+  //   // "<tr><th>Key</th><th>i</th>" +
+  //   // "<th>ii</th>" +
+  //   // "<th>III</th>" +
+  //   // "<th>iv</th>" +
+  //   // "<th>v</th>" +
+  //   // "<th>VI</th>" +
+  //   // "<th>VII</th>" +
+  //   // "</tr>");
+  //   //
+  //   // for (Key key : Key.values()) {
+  //   // sb.append("<tr><td style=\"padding: 15px; \">" + key.getMinorScaleChord().toString()
+  //   // + " " + key.sharpsFlatsToString() + "</td>");
+  //   //
+  //   // for (MusicConstant.MinorDiatonic minorDiatonic : MusicConstant.MinorDiatonic.values()) {
+  //   //
+  //   // ScaleChord builtScaleChord = key.getMinorDiatonicByDegree(minorDiatonic.ordinal());
+  //   //
+  //   // ArrayList<ScaleChord> scaleChords = new ArrayList<>();
+  //   // scaleChords.add(builtScaleChord);
+  //   //
+  //   // sb.append("<td style=\"padding: 15px; \">"
+  //   // + builtScaleChord.toString()
+  //   // + "</td>");
+  //   // }
+  //   // sb.append("</tr>\n");
+  //   // }
+  //   // sb.append("  </table>\n");
+  //   // sb.append("<p> </p>\n");
+  //   //
+  //   //
+  //   // //  details
+  //   // sb.append(
+  //   // "<table border=\"2\" style=\"border-collapse: collapse;\">\n" +
+  //   // "<tr><th>Key</th>" +
+  //   // "<th>Tonic</th>" +
+  //   // "<th>Chord</th>" +
+  //   // "<th>Formula</th>" +
+  //   // "<th>Notes</th>" +
+  //   // "</tr>");
+  //   //
+  //   // style = " style=\"padding-left: 15px; padding-right: 15px;\"";
+  //   // for (Key key : Key.values()) {
+  //   // for (MusicConstant.MinorDiatonic minorDiatonic : MusicConstant.MinorDiatonic.values()) {
+  //   //
+  //   // ScaleChord builtScaleChord = key.getMinorDiatonicByDegree(minorDiatonic.ordinal());
+  //   //
+  //   // ArrayList<ScaleChord> scaleChords = new ArrayList<>();
+  //   // scaleChords.add(builtScaleChord);
+  //   //
+  //   // sb.append("<tr><td" + style + ">" + key.getMinorScaleChord().toString() + " " + key
+  //   //     .sharpsFlatsToString() + "</td><td>"
+  //   // + minorDiatonic.name()
+  //   // + "</td><td" + style + ">"
+  //   // + builtScaleChord.toString()
+  //   // + "</td><td" + style + ">");
+  //   // boolean first = true;
+  //   // for (ChordComponent chordComponent : builtScaleChord.getChordComponents()) {
+  //   // if (first)
+  //   // first = false;
+  //   // else
+  //   // sb.append(" ");
+  //   // sb.append(chordComponent.getShortName());
+  //   // }
+  //   // sb.append("</td><td" + style + ">\n");
+  //   //
+  //   // sb.append(chordComponentScaleNotesToString(key, builtScaleChord.getScaleNote().getHalfStep(), builtScaleChord));
+  //   // sb.append("</td></tr>\n");
+  //   // }
+  //   // }
+  //   // sb.append(
+  //   // "  </table>\n");
+  //   // return sb.toString();
+  //
+  //   Map<int, TableColumnWidth> widths = {};
+  //   for (var i = 0; i < MajorDiatonic.values.length + 1; i++) {
+  //     widths[i] = const IntrinsicColumnWidth(flex: 1);
+  //   }
+  //
+  //   return Table(children: tableRows, columnWidths: widths, border: TableBorder.all());
+  // }
 
   Table _instrumentTable() {
     final tableRows = <TableRow>[];

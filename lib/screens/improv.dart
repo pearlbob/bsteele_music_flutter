@@ -154,7 +154,12 @@ class ProgressionGuessResult {
     // };
 
     //  find the scale notes used and their count
-    Phrase phrase = Phrase.parseString(progChordString, 0, beatsPerBar, null);
+    Phrase phrase;
+    try {
+      phrase = Phrase.parseString(SongBase.entryToUppercase(progChordString), 0, beatsPerBar, null);
+    } catch (e) {
+      return null;
+    }
 
     logger.log(_logGuess, 'guessProgression: "$progChordString"  => $phrase');
 
@@ -603,7 +608,7 @@ class _ImprovState extends State<Improv> {
                                 DiatonicOrMeasure.parse(
                                   _selectedKey,
                                   _selectedMode,
-                                  progEntryController.text,
+                                    SongBase.entryToUppercase(progEntryController.text),
                                 );
 
                             //  prep parsable measures

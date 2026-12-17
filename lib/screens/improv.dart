@@ -20,7 +20,7 @@ import '../app/app.dart';
 const Level _logTextEntry = Level.debug;
 const Level _logNotes = Level.debug;
 const Level _logProgression = Level.debug;
-const Level _logGuess = Level.info;
+const Level _logGuess = Level.debug;
 const Level _logGuessDetail = Level.debug;
 
 const Map<Mode, List<String>> modeProgressions = {
@@ -89,6 +89,7 @@ const double _defaultChordFontSize = 18;
 int _beatsPerBar = 4;
 const double _rowHeight = 50;
 const double _measureWidth = 150;
+List<ScaleNote> _currentNotes = [];
 List<Chord?> _chordCols = [];
 Grid<ScaleNote> _scaleNoteGrid = Grid();
 String _lastEntry = 'C F Gm C';
@@ -177,6 +178,7 @@ class ProgressionGuessResult {
       for (final Mode mode in Mode.values) {
         //  score based on note match
         int score = 0;
+        final nodeScaleNotes = getModeScaleNotes(majorKey, mode);
 
         //  add the score for the progression
         ProgressionGuessResult result;
@@ -198,7 +200,12 @@ class ProgressionGuessResult {
                       scaleChord.chordDescriptor ==
                           chord.scaleChord.chordDescriptor
                       ? 2
-                      : 0;
+                      : 1;
+                  for (ScaleNote scaleNote in scaleChord.chordNotes(majorKey)) {
+                    if (!nodeScaleNotes.contains(scaleNote)) {
+                      score -= 1;
+                    }
+                  }
                   logger.log(
                     _logGuessDetail,
                     '     $majorKey ${mode.name} ${note + 1}:  $scaleChord'
@@ -514,6 +521,7 @@ class _ImprovState extends State<Improv> {
                       ],
                     ),
                     const AppSpace(),
+
                     AppWrap(
                       children: [
                         // Text('Mode: ', style: _chordTextStyle),
@@ -848,6 +856,10 @@ class ImprovPainter extends CustomPainter {
         _chordCols.isNotEmpty &&
         _chordCols.first?.scaleChord != _chordCols.last?.scaleChord;
 
+    //  gather all notes in the current key and mode
+    _currentNotes = getModeScaleNotes(_selectedKey, _selectedMode);
+    logger.log(_logNotes, '_currentNotes: $_currentNotes');
+
     // title row
     for (int c = 0; c < _chordCols.length; c++) {
       Chord? chord = _chordCols[c];
@@ -1046,6 +1058,13 @@ class ImprovPainter extends CustomPainter {
                 (MusicConstants.halfStepsPerOctave - r) * _rowHeight +
                 radius,
           );
+
+          //  highlight notes not in the current mode
+          if (!_currentNotes.contains(scaleNote)) {
+            brush.color = Colors.black54;
+            canvas.drawCircle(offset, radius * 1.3, brush);
+          }
+
           brush.color =
               _scaleNoteColors[scaleNote.halfStep %
                   MusicConstants.halfStepsPerOctave];
@@ -1145,7 +1164,7 @@ class DiatonicOrMeasure {
     const beats = 4;
     List<DiatonicOrMeasure> ret = [];
 
-    for (String diatonicLabel in s.split(' ')) {
+    for (String diatonicLabel in s.trim().split(' ')) {
       if (diatonicLabel.isEmpty) continue;
 
       Diatonic? diatonic;

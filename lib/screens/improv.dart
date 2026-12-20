@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:bsteele_music_flutter/app/app_theme.dart';
 import 'package:bsteele_music_lib/app_logger.dart';
 import 'package:bsteele_music_lib/grid.dart';
@@ -20,7 +22,7 @@ import '../app/app.dart';
 const Level _logTextEntry = Level.debug;
 const Level _logNotes = Level.debug;
 const Level _logProgression = Level.debug;
-const Level _logGuess = Level.debug;
+const Level _logGuess = Level.info;
 const Level _logGuessDetail = Level.debug;
 
 const Map<Mode, List<String>> modeProgressions = {
@@ -114,28 +116,20 @@ TextStyle _chordTextStyle = generateAppTextStyle(
   color: Colors.black87,
 );
 
-class ProgressionGuessResult {
+class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
   const ProgressionGuessResult(
     this.majorKey,
     this.mode,
     this.progression,
     this.progChordString,
+    this.score,
+    this.allChordsFound,
   );
 
   static ProgressionGuessResult? guessProgression(
     String progChordString, {
     int beatsPerBar = 4,
   }) {
-    // const Map<Mode, int> modePriority = {
-    //   .ionian: 2,
-    //   .mixolydian: 2,
-    //   .aeolian: 0,
-    //   .dorian: 0,
-    //   .phrygian: 0,
-    //   .lydian: 0,
-    //   .locrian: 0,
-    // };
-
     // const Map<Diatonic, int> diatonicPriority = {
     //   .major_I: 4,
     //   .mm_ii: 0,
@@ -156,7 +150,12 @@ class ProgressionGuessResult {
     //  find the scale notes used and their count
     Phrase phrase;
     try {
-      phrase = Phrase.parseString(SongBase.entryToUppercase(progChordString), 0, beatsPerBar, null);
+      phrase = Phrase.parseString(
+        SongBase.entryToUppercase(progChordString),
+        0,
+        beatsPerBar,
+        null,
+      );
     } catch (e) {
       return null;
     }
@@ -179,6 +178,7 @@ class ProgressionGuessResult {
 
     int bestScore = 0;
     ProgressionGuessResult? bestResult;
+    SplayTreeSet<ProgressionGuessResult> guesses = SplayTreeSet();
     for (final musical_key.MajorKey majorKey in musical_key.MajorKey.values) {
       for (final Mode mode in Mode.values) {
         //  score based on note match
@@ -191,8 +191,10 @@ class ProgressionGuessResult {
           // logger.log(_logGuess,'bestResult:  $bestScore  at  $bestResult');
           final List<Diatonic> diatonics = mode.diatonics;
           List<Diatonic> progression = [];
+          bool allChordsFound = true;
           for (final Measure m in phrase.measures) {
             for (final chord in m.chords) {
+              bool chordFound = false;
               for (int note = 0; note < MusicConstants.notesPerScale; note++) {
                 ScaleChord scaleChord = getModeTriad(majorKey, mode, note);
                 if (scaleChord.scaleNote.halfStep ==
@@ -206,19 +208,26 @@ class ProgressionGuessResult {
                           chord.scaleChord.chordDescriptor
                       ? 2
                       : 1;
+
+                  chordFound =
+                  //  scale note and descriptor match
+                      scaleChord.chordDescriptor ==
+                      chord.scaleChord.chordDescriptor;
                   for (ScaleNote scaleNote in scaleChord.chordNotes(majorKey)) {
                     if (!nodeScaleNotes.contains(scaleNote)) {
                       score -= 1;
+                      chordFound = false;
                     }
                   }
                   logger.log(
                     _logGuessDetail,
                     '     $majorKey ${mode.name} ${note + 1}:  $scaleChord'
-                    ' vs ${chord.scaleChord} ',
+                    ' vs ${chord.scaleChord},  chordFound: $chordFound, allChordsFound: $allChordsFound',
                   );
                   break;
                 }
               }
+              allChordsFound &= chordFound;
             }
           }
           result = ProgressionGuessResult(
@@ -226,26 +235,44 @@ class ProgressionGuessResult {
             mode,
             progression,
             progressionToString(majorKey, mode, progression),
+            score,
+            allChordsFound,
           );
 
           if (score > 0) logger.log(_logGuess, 'score: $score: $result');
         }
 
-        if (
-        //  there is a score
-        score > 0 &&
-            ( //  use the better score
-            score > bestScore ||
-                ( //  choose by mode priority on a match
-                score == bestScore && mode == _selectedMode))) {
-          bestScore = score;
-          bestResult = result;
-          logger.log(_logGuess, 'score: $score: $result');
+        if (score > 0) {
+          // there is a score
+          guesses.add(result);
+          if ( //  use the better score
+          score > bestScore ||
+              ( //  choose by mode priority on a match
+              score == bestScore && mode == _selectedMode)) {
+            bestScore = score;
+            bestResult = result;
+            logger.log(_logGuess, 'score: $score: $result');
+          }
         }
       }
     }
 
     logger.log(_logGuess, 'bestResult: $bestScore: $bestResult');
+    if (guesses.isNotEmpty) {
+      logger.log(_logGuess, 'guesses:  ${guesses.length}');
+      final int bestScore = guesses.first.score;
+      ProgressionGuessResult? suggestion;
+      for (ProgressionGuessResult guess in guesses) {
+        if (guess.score < bestScore) break;
+        if (guess.majorKey == _selectedKey && guess.mode == _selectedMode) {
+          suggestion = guess;
+        } else if (suggestion == null && guess.mode == _selectedMode) {
+          suggestion = guess;
+        }
+        logger.log(_logGuess, '   $guess');
+      }
+      logger.log(_logGuess, 'suggestion:  $suggestion');
+    }
 
     return bestResult;
   }
@@ -258,13 +285,44 @@ class ProgressionGuessResult {
   String toString() {
     return '$majorKey ${mode.name} ${mode.isMajor ? 'major' : 'minor'}: '
         '${progressionAsString()}'
-        ':  $progChordString';
+        ':  $progChordString, score: $score, allChordsFound: $allChordsFound';
   }
 
+  @override
+  int compareTo(ProgressionGuessResult other) {
+    int ret;
+
+    if ((ret = -score.compareTo(other.score)) != 0) {
+      return ret;
+    }
+    if ((ret = -modePriority[mode]!.compareTo(modePriority[other.mode]!)) !=
+        0) {
+      return ret;
+    }
+    if ((ret = progChordString.compareTo(other.progChordString)) != 0) {
+      return ret;
+    }
+    if ((ret = majorKey.compareTo(other.majorKey)) != 0) {
+      return ret;
+    }
+    return 0;
+  }
+
+  static const Map<Mode, int> modePriority = {
+    .ionian: 6,
+    .mixolydian: 3,
+    .aeolian: 5,
+    .dorian: 4,
+    .phrygian: 2,
+    .lydian: 1,
+    .locrian: 0,
+  };
   final musical_key.MajorKey majorKey;
   final Mode mode;
   final List<Diatonic> progression;
   final String progChordString;
+  final int score;
+  final bool allChordsFound;
 }
 
 String progressionToString(
@@ -608,7 +666,9 @@ class _ImprovState extends State<Improv> {
                                 DiatonicOrMeasure.parse(
                                   _selectedKey,
                                   _selectedMode,
-                                    SongBase.entryToUppercase(progEntryController.text),
+                                  SongBase.entryToUppercase(
+                                    progEntryController.text,
+                                  ),
                                 );
 
                             //  prep parsable measures

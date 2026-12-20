@@ -22,7 +22,9 @@ import '../app/app.dart';
 const Level _logTextEntry = Level.debug;
 const Level _logNotes = Level.debug;
 const Level _logProgression = Level.debug;
-const Level _logGuess = Level.info;
+const Level _logGuess = Level.debug;
+const Level _logGuessSuggestions = Level.debug;
+
 const Level _logGuessDetail = Level.debug;
 
 const Map<Mode, List<String>> modeProgressions = {
@@ -126,8 +128,9 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
     this.allChordsFound,
   );
 
-  static ProgressionGuessResult? guessProgression(
-    String progChordString, {
+  static SplayTreeSet<ProgressionGuessResult> guessProgression(
+    String progChordString,
+    Mode selectedMode, {
     int beatsPerBar = 4,
   }) {
     // const Map<Diatonic, int> diatonicPriority = {
@@ -147,6 +150,8 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
     //   .minor_VII: 0,
     // };
 
+    SplayTreeSet<ProgressionGuessResult> ret = SplayTreeSet();
+
     //  find the scale notes used and their count
     Phrase phrase;
     try {
@@ -157,7 +162,7 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
         null,
       );
     } catch (e) {
-      return null;
+      return ret;
     }
 
     logger.log(_logGuess, 'guessProgression: "$progChordString"  => $phrase');
@@ -178,7 +183,6 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
 
     int bestScore = 0;
     ProgressionGuessResult? bestResult;
-    SplayTreeSet<ProgressionGuessResult> guesses = SplayTreeSet();
     for (final musical_key.MajorKey majorKey in musical_key.MajorKey.values) {
       for (final Mode mode in Mode.values) {
         //  score based on note match
@@ -210,7 +214,7 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
                       : 1;
 
                   chordFound =
-                  //  scale note and descriptor match
+                      //  scale note and descriptor match
                       scaleChord.chordDescriptor ==
                       chord.scaleChord.chordDescriptor;
                   for (ScaleNote scaleNote in scaleChord.chordNotes(majorKey)) {
@@ -244,11 +248,11 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
 
         if (score > 0) {
           // there is a score
-          guesses.add(result);
+          ret.add(result);
           if ( //  use the better score
           score > bestScore ||
               ( //  choose by mode priority on a match
-              score == bestScore && mode == _selectedMode)) {
+              score == bestScore && mode == selectedMode)) {
             bestScore = score;
             bestResult = result;
             logger.log(_logGuess, 'score: $score: $result');
@@ -258,11 +262,11 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
     }
 
     logger.log(_logGuess, 'bestResult: $bestScore: $bestResult');
-    if (guesses.isNotEmpty) {
-      logger.log(_logGuess, 'guesses:  ${guesses.length}');
-      final int bestScore = guesses.first.score;
+    if (ret.isNotEmpty) {
+      logger.log(_logGuess, 'guesses:  ${ret.length}');
+      final int bestScore = ret.first.score;
       ProgressionGuessResult? suggestion;
-      for (ProgressionGuessResult guess in guesses) {
+      for (ProgressionGuessResult guess in ret) {
         if (guess.score < bestScore) break;
         if (guess.majorKey == _selectedKey && guess.mode == _selectedMode) {
           suggestion = guess;
@@ -274,7 +278,7 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
       logger.log(_logGuess, 'suggestion:  $suggestion');
     }
 
-    return bestResult;
+    return ret;
   }
 
   String progressionAsString() {
@@ -712,6 +716,15 @@ class _ImprovState extends State<Improv> {
                       }),
                     ),
 
+                    if (suggestionList.length > 1)
+                      appButton(
+                        'Suggestions',
+                        onPressed: () {
+                          logger.i('suggestions: $suggestionList');
+                          _suggestionsPopup();
+                        },
+                      ),
+
                     //  warning/error messages
                     app.messageTextWidget(),
                   ],
@@ -739,12 +752,38 @@ class _ImprovState extends State<Improv> {
 
   void _updateFromGuess() {
     if (improvEntryController.text.isEmpty) return;
-    ProgressionGuessResult? guess = ProgressionGuessResult.guessProgression(
-      improvEntryController.text,
-    );
+    SplayTreeSet<ProgressionGuessResult> guessSet =
+        ProgressionGuessResult.guessProgression(
+          improvEntryController.text,
+          _selectedMode,
+        );
 
-    if (guess != null) {
-      logger.log(_logGuess, 'valid guess: $guess');
+    suggestionList.clear();
+    if (guessSet.isNotEmpty) {
+      ProgressionGuessResult guess = guessSet.first;
+      if (!guess.allChordsFound ||
+          guess.majorKey != _selectedKey ||
+          guess.mode != _selectedMode) {
+        int count = 0;
+        for (ProgressionGuessResult nextGuess in guessSet) {
+          if (nextGuess.score == guess.score) {
+            suggestionList.add(nextGuess); //  note the first going in
+          } else {
+            break;
+          }
+          count++;
+          if (count >= 5) break; //  limit suggestions
+        }
+        assert(suggestionList.isNotEmpty);
+        logger.log(_logGuessSuggestions, 'best guess: $guess');
+        if (suggestionList.length > 1) {
+          logger.log(
+            _logGuessSuggestions,
+            'suggestions: ${suggestionList.length}',
+          );
+        }
+      }
+
       _selectedKey = guess.majorKey;
       _selectedMode = guess.mode;
       _selectedProgression = guess.progressionAsString();
@@ -755,6 +794,73 @@ class _ImprovState extends State<Improv> {
 
     checkSong();
     FocusScope.of(context).requestFocus(improvEntryFocusNode);
+  }
+
+  Future<void> _suggestionsPopup() async {
+    var _boldTextStyle = _chordTextStyle.copyWith(fontWeight: FontWeight.bold);
+
+    await showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        insetPadding: .zero,
+        title: Text('Suggestions:', style: _boldTextStyle),
+        content: StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            return SizedBox(
+              width: app.screenInfo.mediaWidth * 0.8,
+              child: Column(
+                mainAxisSize: .min,
+                crossAxisAlignment: .start,
+                children: [
+                  //  UserDisplayStyle
+                  const AppVerticalSpace(),
+
+                  SizedBox(
+                    height: app.screenInfo.mediaHeight * 0.5,
+                    child: ListView.builder(
+                      itemCount: suggestionList.length,
+                      itemBuilder: (ctx, idx) => ListTile(
+                        title: Text(suggestionList[idx].toString(), style: _chordTextStyle),
+                        onTap: () {
+                          var suggestion = suggestionList[idx];
+                          _selectedKey = suggestion.majorKey;
+                          _selectedMode = suggestion.mode;
+                          progEntryController.text = suggestion.progressionAsString();
+
+                          logger.i('tapped: $suggestion');
+                          Navigator.of(context).pop();
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        actions: [
+          const AppSpace(),
+          AppWrapFullWidth(
+            spacing: viewportWidth(1),
+            alignment: .end,
+            children: [
+              AppTooltip(
+                message: 'Click here or outside of the popup to return to the player screen.',
+                child: appButton(
+                  'Cancel',
+                  // fontSize: popupStyle.fontSize,
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+        actionsAlignment: .start,
+        elevation: 24.0,
+      ),
+    );
   }
 
   void _computeSelectedProgression() {
@@ -884,6 +990,7 @@ class _ImprovState extends State<Improv> {
   }
 
   bool isValidSong = false;
+  List<ProgressionGuessResult> suggestionList = [];
 
   double chordFontSize = 14;
 

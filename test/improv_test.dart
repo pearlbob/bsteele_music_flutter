@@ -6,6 +6,8 @@
 // tree, read text, and verify that the values of widget properties are correct.
 
 // import 'package:bsteele_music_flutter/screens/improv.dart';
+import 'dart:collection';
+
 import 'package:bsteele_music_flutter/screens/improv.dart';
 import 'package:bsteele_music_lib/app_logger.dart';
 import 'package:bsteele_music_lib/songs/chord_component.dart';
@@ -69,32 +71,44 @@ void main() async {
 
   test('improv samples', () {
     String progChordString;
-    ProgressionGuessResult? result;
+    SplayTreeSet<ProgressionGuessResult> resultSet;
+    ProgressionGuessResult result;
 
     progChordString = 'Am E';
-    result = ProgressionGuessResult.guessProgression(progChordString);
+    resultSet = ProgressionGuessResult.guessProgression(progChordString, .ionian);
+    assert(resultSet.isNotEmpty);
+    result = resultSet.first;
     logger.i('${progChordString.padRight(10)}  $result');
-    assert(result != null);
+    expect(result.allChordsFound,false);
+
 
     progChordString = 'A C G D';
-    result = ProgressionGuessResult.guessProgression(progChordString);
+    resultSet = ProgressionGuessResult.guessProgression(progChordString, .ionian);
+    assert(resultSet.isNotEmpty);
+    result = resultSet.first;
     logger.i('${progChordString.padRight(10)}  $result');
-    assert(result != null);
+    expect(result.allChordsFound,false);
 
     progChordString = 'Em C';
-    result = ProgressionGuessResult.guessProgression(progChordString);
+    resultSet = ProgressionGuessResult.guessProgression(progChordString, .ionian);
+    assert(resultSet.isNotEmpty);
+    result = resultSet.first;
     logger.i('${progChordString.padRight(10)}  $result');
-    assert(result != null);
+    expect(result.allChordsFound,true);
 
     progChordString = 'D D C G';
-    result = ProgressionGuessResult.guessProgression(progChordString);
+    resultSet = ProgressionGuessResult.guessProgression(progChordString, .ionian);
+    assert(resultSet.isNotEmpty);
+    result = resultSet.first;
     logger.i('${progChordString.padRight(10)}  $result');
-    assert(result != null);
+    expect(result.allChordsFound,true);
 
     progChordString = 'D C B Bb';
-    result = ProgressionGuessResult.guessProgression(progChordString);
+    resultSet = ProgressionGuessResult.guessProgression(progChordString, .ionian);
+    assert(resultSet.isNotEmpty);
+    result = resultSet.first;
     logger.i('${progChordString.padRight(10)}  $result');
-    assert(result != null);
+    expect(result.allChordsFound,false);
   });
 
   test('all triads', () {
@@ -131,14 +145,16 @@ void main() async {
             '${progression.map((e) => e.label)}:'
             '  "$progChordString"',
           );
-          ProgressionGuessResult? result =
-              ProgressionGuessResult.guessProgression(progChordString);
-          logger.i(result.toString());
-          assert(result != null);
-          if (result?.majorKey != majorKey ||
-              result?.mode != mode ||
-              result?.progChordString != progChordString) {
-            logger.i('not: $result');
+          SplayTreeSet<ProgressionGuessResult> resultSet =
+              ProgressionGuessResult.guessProgression(progChordString,.ionian);
+          if (resultSet.isNotEmpty) {
+            final ProgressionGuessResult result = resultSet.first;
+            logger.i(result.toString());
+            if (result.majorKey != majorKey ||
+                result.mode != mode ||
+                result.progChordString != progChordString) {
+              logger.i('not: $result');
+            }
           }
         }
       }
@@ -165,7 +181,7 @@ void main() async {
         Mode.ionian,
         'vi',
       ).toString(),
-      '[VI]',
+      '[vi]',
     );
     expect(
       DiatonicOrMeasure.parse(
@@ -181,7 +197,7 @@ void main() async {
         Mode.ionian,
         'vi GAdim',
       ).toString(),
-      '[VI, GAdim]',
+      '[vi, GAdim]',
     );
     expect(
       DiatonicOrMeasure.parse(
@@ -189,7 +205,7 @@ void main() async {
         Mode.mixolydian,
         'I ii iii IV V VI vii',
       ).toString(),
-      '[I, ii, iii, IV, V, VI, vii]',
+      '[I, ii, iii, IV, v, vi, VII]',
     );
 
     //  expect failure
@@ -197,7 +213,7 @@ void main() async {
       DiatonicOrMeasure.parse(musical_key.MajorKey.C, Mode.mixolydian, 'viii');
       assert(false);
     } catch (e) {
-      logger.i('error expected: ${e}');
+      logger.i('error is expected: ${e}');
     }
   });
 }

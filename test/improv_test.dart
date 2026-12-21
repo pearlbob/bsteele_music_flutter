@@ -6,8 +6,6 @@
 // tree, read text, and verify that the values of widget properties are correct.
 
 // import 'package:bsteele_music_flutter/screens/improv.dart';
-import 'dart:collection';
-
 import 'package:bsteele_music_flutter/screens/improv.dart';
 import 'package:bsteele_music_lib/app_logger.dart';
 import 'package:bsteele_music_lib/songs/chord_component.dart';
@@ -71,42 +69,42 @@ void main() async {
 
   test('improv samples', () {
     String progChordString;
-    SplayTreeSet<ProgressionGuessResult> resultSet;
+    List<ProgressionGuessResult> resultList;
     ProgressionGuessResult result;
 
     progChordString = 'Am E';
-    resultSet = ProgressionGuessResult.guessProgression(progChordString, .ionian);
-    assert(resultSet.isNotEmpty);
-    result = resultSet.first;
+    resultList = ProgressionGuessResult.guessProgression(progChordString, .ionian);
+    assert(resultList.isNotEmpty);
+    result = resultList.first;
     logger.i('${progChordString.padRight(10)}  $result');
     expect(result.allChordsFound,false);
 
 
     progChordString = 'A C G D';
-    resultSet = ProgressionGuessResult.guessProgression(progChordString, .ionian);
-    assert(resultSet.isNotEmpty);
-    result = resultSet.first;
+    resultList = ProgressionGuessResult.guessProgression(progChordString, .ionian);
+    assert(resultList.isNotEmpty);
+    result = resultList.first;
     logger.i('${progChordString.padRight(10)}  $result');
     expect(result.allChordsFound,false);
 
     progChordString = 'Em C';
-    resultSet = ProgressionGuessResult.guessProgression(progChordString, .ionian);
-    assert(resultSet.isNotEmpty);
-    result = resultSet.first;
+    resultList = ProgressionGuessResult.guessProgression(progChordString, .ionian);
+    assert(resultList.isNotEmpty);
+    result = resultList.first;
     logger.i('${progChordString.padRight(10)}  $result');
     expect(result.allChordsFound,true);
 
     progChordString = 'D D C G';
-    resultSet = ProgressionGuessResult.guessProgression(progChordString, .ionian);
-    assert(resultSet.isNotEmpty);
-    result = resultSet.first;
+    resultList = ProgressionGuessResult.guessProgression(progChordString, .ionian);
+    assert(resultList.isNotEmpty);
+    result = resultList.first;
     logger.i('${progChordString.padRight(10)}  $result');
     expect(result.allChordsFound,true);
 
     progChordString = 'D C B Bb';
-    resultSet = ProgressionGuessResult.guessProgression(progChordString, .ionian);
-    assert(resultSet.isNotEmpty);
-    result = resultSet.first;
+    resultList = ProgressionGuessResult.guessProgression(progChordString, .ionian);
+    assert(resultList.isNotEmpty);
+    result = resultList.first;
     logger.i('${progChordString.padRight(10)}  $result');
     expect(result.allChordsFound,false);
   });
@@ -145,10 +143,10 @@ void main() async {
             '${progression.map((e) => e.label)}:'
             '  "$progChordString"',
           );
-          SplayTreeSet<ProgressionGuessResult> resultSet =
+          var resultList =
               ProgressionGuessResult.guessProgression(progChordString,.ionian);
-          if (resultSet.isNotEmpty) {
-            final ProgressionGuessResult result = resultSet.first;
+          if (resultList.isNotEmpty) {
+            final ProgressionGuessResult result = resultList.first;
             logger.i(result.toString());
             if (result.majorKey != majorKey ||
                 result.mode != mode ||

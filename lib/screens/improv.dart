@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:math';
 
 import 'package:bsteele_music_flutter/app/app_theme.dart';
 import 'package:bsteele_music_lib/app_logger.dart';
@@ -24,7 +25,6 @@ const Level _logNotes = Level.debug;
 const Level _logProgression = Level.debug;
 const Level _logGuess = Level.debug;
 const Level _logGuessSuggestions = Level.debug;
-
 const Level _logGuessDetail = Level.debug;
 
 const Map<Mode, List<String>> modeProgressions = {
@@ -128,7 +128,7 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
     this.allChordsFound,
   );
 
-  static SplayTreeSet<ProgressionGuessResult> guessProgression(
+  static List<ProgressionGuessResult> guessProgression(
     String progChordString,
     Mode selectedMode, {
     int beatsPerBar = 4,
@@ -162,7 +162,7 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
         null,
       );
     } catch (e) {
-      return ret;
+      return [];
     }
 
     logger.log(_logGuess, 'guessProgression: "$progChordString"  => $phrase');
@@ -181,13 +181,11 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
     }
     // logger.log(_logGuess, '  "$progChordString"  => $chords: ${scaleNotes}');
 
-    int bestScore = 0;
-    ProgressionGuessResult? bestResult;
     for (final musical_key.MajorKey majorKey in musical_key.MajorKey.values) {
       for (final Mode mode in Mode.values) {
         //  score based on note match
         int score = 0;
-        final nodeScaleNotes = getModeScaleNotes(majorKey, mode);
+        final modeScaleNotes = getModeScaleNotes(majorKey, mode);
 
         //  add the score for the progression
         ProgressionGuessResult result;
@@ -198,11 +196,14 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
           bool allChordsFound = true;
           for (final Measure m in phrase.measures) {
             for (final chord in m.chords) {
+              bool scaleNoteFound = false;
               bool chordFound = false;
               for (int note = 0; note < MusicConstants.notesPerScale; note++) {
                 ScaleChord scaleChord = getModeTriad(majorKey, mode, note);
                 if (scaleChord.scaleNote.halfStep ==
                     chord.scaleChord.scaleNote.halfStep) {
+                  scaleNoteFound = true;
+
                   // logger.log(_logGuess,'      ${note + 1} $scaleChord');
                   final Diatonic diatonic = diatonics[note];
                   progression.add(diatonic);
@@ -213,14 +214,11 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
                       ? 2
                       : 1;
 
-                  chordFound =
-                      //  scale note and descriptor match
-                      scaleChord.chordDescriptor ==
-                      chord.scaleChord.chordDescriptor;
+                  chordFound = true;
                   for (ScaleNote scaleNote in scaleChord.chordNotes(majorKey)) {
-                    if (!nodeScaleNotes.contains(scaleNote)) {
-                      score -= 1;
+                    if (!modeScaleNotes.contains(scaleNote.asFlat()))  {
                       chordFound = false;
+                      score --;
                     }
                   }
                   logger.log(
@@ -242,53 +240,22 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
             score,
             allChordsFound,
           );
+          ret.add(result);
 
           if (score > 0) logger.log(_logGuess, 'score: $score: $result');
         }
-
-        if (score > 0) {
-          // there is a score
-          ret.add(result);
-          if ( //  use the better score
-          score > bestScore ||
-              ( //  choose by mode priority on a match
-              score == bestScore && mode == selectedMode)) {
-            bestScore = score;
-            bestResult = result;
-            logger.log(_logGuess, 'score: $score: $result');
-          }
-        }
       }
     }
 
-    logger.log(_logGuess, 'bestResult: $bestScore: $bestResult');
-    if (ret.isNotEmpty) {
-      logger.log(_logGuess, 'guesses:  ${ret.length}');
-      final int bestScore = ret.first.score;
-      ProgressionGuessResult? suggestion;
-      for (ProgressionGuessResult guess in ret) {
-        if (guess.score < bestScore) break;
-        if (guess.majorKey == _selectedKey && guess.mode == _selectedMode) {
-          suggestion = guess;
-        } else if (suggestion == null && guess.mode == _selectedMode) {
-          suggestion = guess;
-        }
-        logger.log(_logGuess, '   $guess');
-      }
-      logger.log(_logGuess, 'suggestion:  $suggestion');
-    }
-
-    return ret;
+    return ret.toList();
   }
 
-  String progressionAsString() {
-    return progression.map((e) => e.label).join(' ');
-  }
+  String get progressionAsString => progression.map((e) => e.label).join(' ');
 
   @override
   String toString() {
     return '$majorKey ${mode.name} ${mode.isMajor ? 'major' : 'minor'}: '
-        '${progressionAsString()}'
+        '${progressionAsString}'
         ':  $progChordString, score: $score, allChordsFound: $allChordsFound';
   }
 
@@ -627,7 +594,6 @@ class _ImprovState extends State<Improv> {
                     appDropdownButton<String>(
                       _progressionDropDownMenuList,
                       onChanged: (value) {
-                        logger.i('_progressionDropDownMenuList value: $value');
                         if (value != null) {
                           String prog;
                           try {
@@ -638,12 +604,9 @@ class _ImprovState extends State<Improv> {
                             );
                             setState(() {
                               progEntryController.text = value;
-                              logger.i(
-                                'progEntryController.text: ${progEntryController.text}  => $prog',
-                              );
                               improvEntryController.text = prog;
                               _selectedProgression = null;
-                              _updateFromGuess();
+                              _checkSong();
                             });
                           } catch (e) {}
                         }
@@ -720,7 +683,6 @@ class _ImprovState extends State<Improv> {
                       appButton(
                         'Suggestions',
                         onPressed: () {
-                          logger.i('suggestions: $suggestionList');
                           _suggestionsPopup();
                         },
                       ),
@@ -750,52 +712,6 @@ class _ImprovState extends State<Improv> {
     );
   }
 
-  void _updateFromGuess() {
-    if (improvEntryController.text.isEmpty) return;
-    SplayTreeSet<ProgressionGuessResult> guessSet =
-        ProgressionGuessResult.guessProgression(
-          improvEntryController.text,
-          _selectedMode,
-        );
-
-    suggestionList.clear();
-    if (guessSet.isNotEmpty) {
-      ProgressionGuessResult guess = guessSet.first;
-      if (!guess.allChordsFound ||
-          guess.majorKey != _selectedKey ||
-          guess.mode != _selectedMode) {
-        int count = 0;
-        for (ProgressionGuessResult nextGuess in guessSet) {
-          if (nextGuess.score == guess.score) {
-            suggestionList.add(nextGuess); //  note the first going in
-          } else {
-            break;
-          }
-          count++;
-          if (count >= 5) break; //  limit suggestions
-        }
-        assert(suggestionList.isNotEmpty);
-        logger.log(_logGuessSuggestions, 'best guess: $guess');
-        if (suggestionList.length > 1) {
-          logger.log(
-            _logGuessSuggestions,
-            'suggestions: ${suggestionList.length}',
-          );
-        }
-      }
-
-      _selectedKey = guess.majorKey;
-      _selectedMode = guess.mode;
-      _selectedProgression = guess.progressionAsString();
-      progEntryController.text = _selectedProgression ?? '';
-      _selectedProgression = null;
-      _computeSelectedProgression();
-    }
-
-    checkSong();
-    FocusScope.of(context).requestFocus(improvEntryFocusNode);
-  }
-
   Future<void> _suggestionsPopup() async {
     var _boldTextStyle = _chordTextStyle.copyWith(fontWeight: FontWeight.bold);
 
@@ -820,15 +736,19 @@ class _ImprovState extends State<Improv> {
                     child: ListView.builder(
                       itemCount: suggestionList.length,
                       itemBuilder: (ctx, idx) => ListTile(
-                        title: Text(suggestionList[idx].toString(), style: _chordTextStyle),
+                        title: _guessResultWidget(suggestionList[idx]),
                         onTap: () {
-                          var suggestion = suggestionList[idx];
-                          _selectedKey = suggestion.majorKey;
-                          _selectedMode = suggestion.mode;
-                          progEntryController.text = suggestion.progressionAsString();
-
-                          logger.i('tapped: $suggestion');
-                          Navigator.of(context).pop();
+                          setState(() {
+                            var suggestion = suggestionList[idx];
+                            _selectedKey = suggestion.majorKey;
+                            _selectedMode = suggestion.mode;
+                            progEntryController.text =
+                                suggestion.progressionAsString;
+                            improvEntryController.text =
+                                suggestion.progChordString;
+                            _checkSong();
+                          });
+                           Navigator.of(context).pop();
                         },
                       ),
                     ),
@@ -861,6 +781,86 @@ class _ImprovState extends State<Improv> {
         elevation: 24.0,
       ),
     );
+  }
+
+  Widget _guessResultWidget(ProgressionGuessResult guess) {
+    return Text(
+      '${guess.majorKey.toString().padRight(2)}'
+      ' ${guess.mode.name.padRight(10)}'
+      ' ${guess.progressionAsString.padRight(20)}'
+      ' ${guess.progChordString.padRight(20)}'
+        //  ' score: ${guess.score.toString().padRight(3)}'
+      ' ${guess.allChordsFound ? '' : '(partial)'}',
+      style: _chordTextStyle,
+    );
+  }
+
+  void _updateFromGuess() {
+    suggestionList.clear();
+
+    if (improvEntryController.text.isEmpty) return;
+
+    List<ProgressionGuessResult> guessList =
+        ProgressionGuessResult.guessProgression(
+          improvEntryController.text,
+          _selectedMode,
+        );
+
+    if (guessList.isEmpty) return;
+
+    //  find the first partial match of current key and mode
+    ProgressionGuessResult? match;
+    final int maxScore = guessList.first.score;
+    for (ProgressionGuessResult nextGuess in guessList) {
+      if (nextGuess.score < maxScore) break;
+      if (nextGuess.majorKey == _selectedKey &&
+          nextGuess.mode == _selectedMode) {
+        match = nextGuess;
+        break;
+      }
+    }
+
+    //  find a suggestion of the best guesses
+    ProgressionGuessResult guess;
+    {
+      //  default to the first in the list
+      guess = guessList.first;
+      {
+        int count = 0;
+        final int minScore = max(0, guess.score - 1);
+        for (ProgressionGuessResult nextGuess in guessList) {
+          if (nextGuess.score >= minScore) {
+            suggestionList.add(
+              nextGuess,
+            ); //  note the first going in here as well
+          } else {
+            break;
+          }
+          count++;
+          if (count >= 125) break; //  limit suggestions
+        }
+        assert(suggestionList.isNotEmpty);
+        logger.log(_logGuessSuggestions, 'best guess: $guess');
+        if (suggestionList.length > 1) {
+          logger.log(
+            _logGuessSuggestions,
+            'suggestions: ${suggestionList.length}',
+          );
+        }
+      }
+    }
+
+    guess = match ?? guess;
+
+    _selectedKey = guess.majorKey;
+    _selectedMode = guess.mode;
+    _selectedProgression = guess.progressionAsString;
+    progEntryController.text = _selectedProgression ?? '';
+    _selectedProgression = null;
+    _computeSelectedProgression();
+
+    _checkSong();
+    FocusScope.of(context).requestFocus(improvEntryFocusNode);
   }
 
   void _computeSelectedProgression() {
@@ -911,7 +911,7 @@ class _ImprovState extends State<Improv> {
     }
     if (sb.isNotEmpty) {
       improvEntryController.text = sb.toString();
-      checkSong();
+      _checkSong();
     }
   }
 
@@ -961,7 +961,7 @@ class _ImprovState extends State<Improv> {
     logger.log(_logNotes, '_scaleNoteGrid: $_scaleNoteGrid');
   }
 
-  bool checkSong() {
+  bool _checkSong() {
     try {
       logger.log(_logTextEntry, 'checkSong: "${improvEntryController.text}"');
       MarkedString markedString = MarkedString(

@@ -25,6 +25,7 @@ const Level _logTextEntry = Level.debug;
 const Level _logNotes = Level.debug;
 const Level _logProgression = Level.debug;
 const Level _logGuess = Level.debug;
+const Level _logUpdateFromGuess = Level.debug;
 const Level _logGuessSuggestions = Level.debug;
 const Level _logGuessDetail = Level.debug;
 
@@ -725,7 +726,7 @@ class _ImprovState extends State<Improv> {
                             _selectedMode = suggestion.mode;
                             progEntryController.text = suggestion.progressionAsString;
                             _setImprovEntry(suggestion.progChordString);
-                            _checkSong();
+                            _updateFromGuess();
                           });
                           Navigator.of(context).pop();
                         },
@@ -760,6 +761,10 @@ class _ImprovState extends State<Improv> {
         elevation: 24.0,
       ),
     );
+
+    if (!mounted) return;
+
+    setState(() {});
   }
 
   Widget _guessResultWidget(ProgressionGuessResult guess) {
@@ -775,6 +780,8 @@ class _ImprovState extends State<Improv> {
   }
 
   void _updateFromGuess() {
+    logger.log(_logUpdateFromGuess, '_updateFromGuess: improvEntryController.text: ${improvEntryController.text} ');
+
     suggestionList.clear();
 
     if (improvEntryController.text.isEmpty) return;
@@ -783,6 +790,8 @@ class _ImprovState extends State<Improv> {
       improvEntryController.text,
       _selectedMode,
     );
+
+    logger.log(_logUpdateFromGuess, '_updateFromGuess: guessList.isEmpty: ${guessList.isEmpty} ');
 
     if (guessList.isEmpty) return;
 
@@ -796,6 +805,7 @@ class _ImprovState extends State<Improv> {
         break;
       }
     }
+    logger.log(_logUpdateFromGuess, '_updateFromGuess: match: $match');
 
     //  find a suggestion of the best guesses
     ProgressionGuessResult guess;
@@ -824,6 +834,8 @@ class _ImprovState extends State<Improv> {
 
     guess = match ?? guess;
 
+    logger.log(_logUpdateFromGuess, '_updateFromGuess: guess: $guess');
+
     _selectedKey = guess.majorKey;
     _selectedMode = guess.mode;
     _selectedProgression = guess.progressionAsString;
@@ -832,6 +844,11 @@ class _ImprovState extends State<Improv> {
     _computeSelectedProgression();
 
     _checkSong();
+    logger.log(
+      _logUpdateFromGuess,
+      '_updateFromGuess: last improvEntryController.text: ${improvEntryController.text}'
+      ' ',
+    );
   }
 
   void _computeSelectedProgression() {

@@ -2,6 +2,7 @@ import 'dart:collection';
 import 'dart:math';
 
 import 'package:bsteele_music_flutter/app/app_theme.dart';
+import 'package:bsteele_music_flutter/util/nullWidget.dart';
 import 'package:bsteele_music_lib/app_logger.dart';
 import 'package:bsteele_music_lib/grid.dart';
 import 'package:bsteele_music_lib/songs/chord.dart';
@@ -30,42 +31,10 @@ const Level _logGuessDetail = Level.debug;
 const Map<Mode, List<String>> modeProgressions = {
   .ionian: ['I IV V I', 'I V vi IV', 'I vi IV V', 'ii V I', 'V vi'],
   .dorian: ['i III IV', 'i IV', 'i IV v i', 'i v IV VII', 'i VII', 'i VII IV'],
-  .phrygian: [
-    'i II',
-    'i II i',
-    'i II i vii',
-    'i II III i',
-    'i II III II',
-    'i iv II i',
-    'i iv III II',
-  ],
-  .lydian: [
-    'I II',
-    'I II I vi',
-    'I II I V',
-    'I II vii',
-    'I II vi V',
-    'I V vi iv',
-    'I V vii II',
-    'I vi iv V',
-  ],
-  .mixolydian: [
-    'I IV v I',
-    'I VII',
-    'I VII IV I',
-    'I VII IV v',
-    'I v ii IV',
-    'I ii VII',
-  ],
-  .aeolian: [
-    'i iv VI VII',
-    'i iv VII III',
-    'i v',
-    'i VI III VII',
-    'i VI VII',
-    'i VII VI v',
-    'i VII VI VII',
-  ],
+  .phrygian: ['i II', 'i II i', 'i II i vii', 'i II III i', 'i II III II', 'i iv II i', 'i iv III II'],
+  .lydian: ['I II', 'I II I vi', 'I II I V', 'I II vii', 'I II vi V', 'I V vi iv', 'I V vii II', 'I vi iv V'],
+  .mixolydian: ['I IV v I', 'I VII', 'I VII IV I', 'I VII IV v', 'I v ii IV', 'I ii VII'],
+  .aeolian: ['i iv VI VII', 'i iv VII III', 'i v', 'i VI III VII', 'i VI VII', 'i VII VI v', 'i VII VI VII'],
   .locrian: [
     'i II',
     'i II iii iv',
@@ -89,10 +58,11 @@ Phrase _improvPhrase = Phrase([], 0);
 Mode _selectedMode = Mode.mixolydian;
 musical_key.MajorKey _selectedKey = musical_key.MajorKey.C;
 String? _selectedProgression = 'I IV v I';
-const double _defaultChordFontSize = 18;
+const double _defaultChordFontSize = 16;
 int _beatsPerBar = 4;
-const double _rowHeight = 50;
-const double _measureWidth = 150;
+const double _rowHeight = 40;
+const double _measureWidth = 120;
+const double _radius = _measureWidth / 3;
 List<ScaleNote> _currentNotes = [];
 List<Chord?> _chordCols = [];
 Grid<ScaleNote> _scaleNoteGrid = Grid();
@@ -113,9 +83,11 @@ final List<Color> _scaleNoteColors = [
   Color.fromARGB(255, 255, 40, 0), //  G#
 ];
 
-TextStyle _chordTextStyle = generateAppTextStyle(
-  fontSize: 1.5 * _defaultChordFontSize,
-  color: Colors.black87,
+TextStyle _chordTextStyle = generateAppTextStyle(fontSize: 1.75 * _defaultChordFontSize, color: Colors.black87);
+const _pentatonicTitleStyle = TextStyle(
+  color: Colors.black,
+  fontSize: _defaultChordFontSize,
+  fontWeight: FontWeight.bold,
 );
 
 class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
@@ -155,12 +127,7 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
     //  find the scale notes used and their count
     Phrase phrase;
     try {
-      phrase = Phrase.parseString(
-        SongBase.entryToUppercase(progChordString),
-        0,
-        beatsPerBar,
-        null,
-      );
+      phrase = Phrase.parseString(SongBase.entryToUppercase(progChordString), 0, beatsPerBar, null);
     } catch (e) {
       return [];
     }
@@ -196,29 +163,21 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
           bool allChordsFound = true;
           for (final Measure m in phrase.measures) {
             for (final chord in m.chords) {
-              bool scaleNoteFound = false;
               bool chordFound = false;
               for (int note = 0; note < MusicConstants.notesPerScale; note++) {
                 ScaleChord scaleChord = getModeTriad(majorKey, mode, note);
-                if (scaleChord.scaleNote.halfStep ==
-                    chord.scaleChord.scaleNote.halfStep) {
-                  scaleNoteFound = true;
-
+                if (scaleChord.scaleNote.halfStep == chord.scaleChord.scaleNote.halfStep) {
                   // logger.log(_logGuess,'      ${note + 1} $scaleChord');
                   final Diatonic diatonic = diatonics[note];
                   progression.add(diatonic);
                   // score += diatonicPriority[diatonic]!;
-                  score +=
-                      scaleChord.chordDescriptor ==
-                          chord.scaleChord.chordDescriptor
-                      ? 2
-                      : 1;
+                  score += scaleChord.chordDescriptor == chord.scaleChord.chordDescriptor ? 2 : 1;
 
                   chordFound = true;
                   for (ScaleNote scaleNote in scaleChord.chordNotes(majorKey)) {
-                    if (!modeScaleNotes.contains(scaleNote.asFlat()))  {
+                    if (!modeScaleNotes.contains(scaleNote.asFlat())) {
                       chordFound = false;
-                      score --;
+                      score--;
                     }
                   }
                   logger.log(
@@ -266,8 +225,7 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
     if ((ret = -score.compareTo(other.score)) != 0) {
       return ret;
     }
-    if ((ret = -modePriority[mode]!.compareTo(modePriority[other.mode]!)) !=
-        0) {
+    if ((ret = -modePriority[mode]!.compareTo(modePriority[other.mode]!)) != 0) {
       return ret;
     }
     if ((ret = progChordString.compareTo(other.progChordString)) != 0) {
@@ -296,17 +254,11 @@ class ProgressionGuessResult implements Comparable<ProgressionGuessResult> {
   final bool allChordsFound;
 }
 
-String progressionToString(
-  musical_key.MajorKey majorKey,
-  Mode mode,
-  List<Diatonic> progression,
-) {
+String progressionToString(musical_key.MajorKey majorKey, Mode mode, List<Diatonic> progression) {
   StringBuffer sb = StringBuffer();
   for (Diatonic diatonic in progression) {
     if (sb.isNotEmpty) sb.write(' ');
-    sb.write(
-      getModeTriad(majorKey, mode, diatonic.scaleOffset).asFlat().toString(),
-    );
+    sb.write(getModeTriad(majorKey, mode, diatonic.scaleOffset).asFlat().toString());
   }
   return sb.toString();
 }
@@ -326,16 +278,19 @@ class _ImprovState extends State<Improv> {
   void initState() {
     super.initState();
 
-    improvEntryController.text = _lastEntry;
+    _setImprovEntry(_lastEntry);
     _computeSelectedProgression();
     progEntryController.text = _selectedProgression ?? '';
   }
 
   @override
   void dispose() {
+    improvEntryController.dispose();
+    improvEntryFocusNode.dispose();
+    progEntryController.dispose();
+    progEntryFocusNode.dispose();
     focusNode.dispose();
     super.dispose();
-    logger.d('edit dispose()');
   }
 
   @override
@@ -360,8 +315,7 @@ class _ImprovState extends State<Improv> {
       });
 
       {
-        List<musical_key.MajorKey> list =
-            musical_key.MajorKey.keysByHalfStepFrom(_selectedKey); //temp loc
+        List<musical_key.MajorKey> list = musical_key.MajorKey.keysByHalfStepFrom(_selectedKey); //temp loc
         for (int i = 0; i <= halfOctave; i++) {
           rolledKeyList[i] = list[halfOctave - i];
         }
@@ -376,8 +330,7 @@ class _ImprovState extends State<Improv> {
         //logger.log(_logMusicKey, 'key value: $value');
 
         int relativeOffset = halfOctave - i;
-        String valueString =
-            '${value.toStringAsFlat().padRight(2)}  ${value.minorKey}';
+        String valueString = '${value.toStringAsFlat().padRight(2)}  ${value.minorKey}';
         String offsetString = '';
         if (relativeOffset > 0) {
           offsetString = '+${relativeOffset.toString()}';
@@ -391,24 +344,12 @@ class _ImprovState extends State<Improv> {
             child: AppWrap(
               children: [
                 SizedBox(
-                  width:
-                      8 * _defaultChordFontSize, //  max width of chars expected
-                  child: Text(
-                    valueString,
-                    style: _chordTextStyle,
-                    softWrap: false,
-                    textAlign: TextAlign.left,
-                  ),
+                  width: 8 * _defaultChordFontSize, //  max width of chars expected
+                  child: Text(valueString, style: _chordTextStyle, softWrap: false, textAlign: TextAlign.left),
                 ),
                 SizedBox(
-                  width:
-                      5 * _defaultChordFontSize, //  max width of chars expected
-                  child: Text(
-                    offsetString,
-                    style: _chordTextStyle,
-                    softWrap: false,
-                    textAlign: TextAlign.right,
-                  ),
+                  width: 5 * _defaultChordFontSize, //  max width of chars expected
+                  child: Text(offsetString, style: _chordTextStyle, softWrap: false, textAlign: TextAlign.right),
                 ),
               ],
             ),
@@ -426,14 +367,8 @@ class _ImprovState extends State<Improv> {
             child: AppWrap(
               children: [
                 SizedBox(
-                  width:
-                      8 * _defaultChordFontSize, //  max width of chars expected
-                  child: Text(
-                    p,
-                    style: _chordTextStyle,
-                    softWrap: false,
-                    textAlign: TextAlign.left,
-                  ),
+                  width: 8 * _defaultChordFontSize, //  max width of chars expected
+                  child: Text(p, style: _chordTextStyle, softWrap: false, textAlign: TextAlign.left),
                 ),
               ],
             ),
@@ -479,13 +414,11 @@ class _ImprovState extends State<Improv> {
                         maxLines: 1,
                         fontSize: 1.5 * _defaultChordFontSize,
                         fontWeight: .normal,
-                        width: MediaQuery.of(context).size.width * 0.16,
+                        width: MediaQuery.of(context).size.width * 0.1,
                         border: .none,
                         onSubmitted: (value) {
                           setState(() {
                             _updateFromGuess();
-                            FocusScope.of(context)
-                                .requestFocus(improvEntryFocusNode);
                           });
                         },
                       ),
@@ -495,12 +428,9 @@ class _ImprovState extends State<Improv> {
                       icon: const Icon(Icons.clear),
                       iconSize: 1.25 * chordFontSize,
                       onPressed: (() {
-                        improvEntryController.clear();
                         app.clearMessage();
                         setState(() {
-                          FocusScope.of(context)
-                              .requestFocus(improvEntryFocusNode);
-                          //_lastSelectedSong = null;
+                          _setImprovEntry('');
                         });
                       }),
                     ),
@@ -581,10 +511,7 @@ class _ImprovState extends State<Improv> {
                             }
                           },
                           value: _selectedMode,
-                          style: generateAppTextStyle(
-                            color: Colors.black,
-                            textBaseline: TextBaseline.ideographic,
-                          ),
+                          style: generateAppTextStyle(color: Colors.black, textBaseline: TextBaseline.ideographic),
                           itemHeight: null,
                         ),
                       ],
@@ -597,14 +524,10 @@ class _ImprovState extends State<Improv> {
                         if (value != null) {
                           String prog;
                           try {
-                            prog = progressionToString(
-                              _selectedKey,
-                              _selectedMode,
-                              Diatonic.parse(value),
-                            );
+                            prog = progressionToString(_selectedKey, _selectedMode, Diatonic.parse(value));
                             setState(() {
                               progEntryController.text = value;
-                              improvEntryController.text = prog;
+                              _setImprovEntry(prog);
                               _selectedProgression = null;
                               _checkSong();
                             });
@@ -624,19 +547,16 @@ class _ImprovState extends State<Improv> {
                       maxLines: 1,
                       fontSize: 1.5 * _defaultChordFontSize,
                       fontWeight: .normal,
-                      width: MediaQuery.of(context).size.width * 0.12,
+                      width: MediaQuery.of(context).size.width * 0.1,
                       border: .none,
                       onSubmitted: (value) {
                         setState(() {
                           try {
-                            List<DiatonicOrMeasure> diatonicOrMeasures =
-                                DiatonicOrMeasure.parse(
-                                  _selectedKey,
-                                  _selectedMode,
-                                  SongBase.entryToUppercase(
-                                    progEntryController.text,
-                                  ),
-                                );
+                            List<DiatonicOrMeasure> diatonicOrMeasures = DiatonicOrMeasure.parse(
+                              _selectedKey,
+                              _selectedMode,
+                              SongBase.entryToUppercase(progEntryController.text),
+                            );
 
                             //  prep parsable measures
                             StringBuffer sb = StringBuffer();
@@ -656,13 +576,12 @@ class _ImprovState extends State<Improv> {
 
                             String parsable = sb.toString().trim();
                             logger.log(_logGuess, 'parsable: $parsable');
-                            improvEntryController.text = parsable;
+                            _setImprovEntry(parsable);
 
                             _updateFromGuess();
                           } catch (e) {}
 
-                          FocusScope.of(context)
-                              .requestFocus(progEntryFocusNode);
+                          FocusScope.of(context).requestFocus(progEntryFocusNode);
                         });
                       },
                     ),
@@ -673,8 +592,7 @@ class _ImprovState extends State<Improv> {
                       onPressed: (() {
                         setState(() {
                           app.clearMessage();
-                          FocusScope.of(context)
-                              .requestFocus(progEntryFocusNode);
+                          FocusScope.of(context).requestFocus(progEntryFocusNode);
                         });
                       }),
                     ),
@@ -693,19 +611,82 @@ class _ImprovState extends State<Improv> {
                 ),
                 const AppSpace(),
                 Center(
-                  child: CustomPaint(
-                    size: Size(
-                      double.infinity,
-                      16 * _rowHeight,
-                    ), // Specify the canvas boundaries
-                    painter: ImprovPainter(),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: app.screenInfo.mediaWidth * 0.1,
+                        height: 16 * _rowHeight,
+                        child: Column(
+                          children: [
+                            Container(
+                              width: app.screenInfo.mediaWidth * 0.10,
+                              height: 1.4 * _rowHeight,
+                              child: Center(child: Text('Pentatonic + scale', style: _pentatonicTitleStyle)),
+                            ),
+                            Container(
+                              width: app.screenInfo.mediaWidth * 0.10,
+                              height: 14 * _rowHeight,
+                              child: Stack(
+                                children: List.generate(MusicConstants.halfStepsPerOctave, (index) {
+                                  ScaleNote? scaleNote = getModeScaleNoteFromHalfSteps(
+                                    _selectedKey,
+                                    _selectedMode,
+                                    index,
+                                  );
+                                  if (scaleNote == null) return NullWidget();
+                                  ChordComponent component = _selectedMode.chordComponents.firstWhere(
+                                    (c) => c.halfSteps == index,
+                                  );
+
+                                  Color color =
+                                      _scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
+                                  return Positioned(
+                                    bottom: (index + 1) * _rowHeight,
+                                    left: _selectedMode.pentatonicScale.degrees.contains(component)
+                                        ? 20
+                                        : app.screenInfo.mediaWidth * 0.05,
+                                    child: appButton(
+                                      '${_selectedMode.diatonics[component.scaleNumber - 1].label} ${scaleNote.asFlat()}',
+                                      backgroundColor: color,
+                                      style: _pentatonicTitleStyle,
+                                      onPressed: () {
+                                        setState(() {
+                                          final current = improvEntryController.text;
+                                          ScaleChord scaleChord = getModeTriad(
+                                            _selectedKey,
+                                            _selectedMode,
+                                            component.scaleNumber - 1,
+                                          );
+                                          final textToInsert = scaleChord.asFlat().toString();
+                                          var selection = improvEntryController.selection;
+                                          if (!improvEntryController.selection.isValid) {
+                                            _setImprovEntry('$current $textToInsert');
+                                          } else {
+                                            _setImprovEntry(
+                                              current.replaceRange(selection.start, selection.end, ' $textToInsert '),
+                                            );
+                                          }
+                                          _updateFromGuess();
+                                        });
+                                      },
+                                    ),
+                                  );
+                                }),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      CustomPaint(
+                        size: Size(app.screenInfo.mediaWidth * 0.9, 16 * _rowHeight), // Specify the canvas boundaries
+                        painter: ImprovPainter(),
+                      ),
+                    ],
                   ),
                 ),
                 const AppSpace(),
-                Text(
-                  'Chord notes are not necessarily in chord order!',
-                  style: _chordTextStyle,
-                ),
+                Text('Chord notes are not necessarily in chord order!', style: _chordTextStyle),
               ],
             ),
           ),
@@ -742,13 +723,11 @@ class _ImprovState extends State<Improv> {
                             var suggestion = suggestionList[idx];
                             _selectedKey = suggestion.majorKey;
                             _selectedMode = suggestion.mode;
-                            progEntryController.text =
-                                suggestion.progressionAsString;
-                            improvEntryController.text =
-                                suggestion.progChordString;
+                            progEntryController.text = suggestion.progressionAsString;
+                            _setImprovEntry(suggestion.progChordString);
                             _checkSong();
                           });
-                           Navigator.of(context).pop();
+                          Navigator.of(context).pop();
                         },
                       ),
                     ),
@@ -789,7 +768,7 @@ class _ImprovState extends State<Improv> {
       ' ${guess.mode.name.padRight(10)}'
       ' ${guess.progressionAsString.padRight(20)}'
       ' ${guess.progChordString.padRight(20)}'
-        //  ' score: ${guess.score.toString().padRight(3)}'
+      //  ' score: ${guess.score.toString().padRight(3)}'
       ' ${guess.allChordsFound ? '' : '(partial)'}',
       style: _chordTextStyle,
     );
@@ -800,11 +779,10 @@ class _ImprovState extends State<Improv> {
 
     if (improvEntryController.text.isEmpty) return;
 
-    List<ProgressionGuessResult> guessList =
-        ProgressionGuessResult.guessProgression(
-          improvEntryController.text,
-          _selectedMode,
-        );
+    List<ProgressionGuessResult> guessList = ProgressionGuessResult.guessProgression(
+      improvEntryController.text,
+      _selectedMode,
+    );
 
     if (guessList.isEmpty) return;
 
@@ -813,8 +791,7 @@ class _ImprovState extends State<Improv> {
     final int maxScore = guessList.first.score;
     for (ProgressionGuessResult nextGuess in guessList) {
       if (nextGuess.score < maxScore) break;
-      if (nextGuess.majorKey == _selectedKey &&
-          nextGuess.mode == _selectedMode) {
+      if (nextGuess.majorKey == _selectedKey && nextGuess.mode == _selectedMode) {
         match = nextGuess;
         break;
       }
@@ -830,22 +807,17 @@ class _ImprovState extends State<Improv> {
         final int minScore = max(0, guess.score - 1);
         for (ProgressionGuessResult nextGuess in guessList) {
           if (nextGuess.score >= minScore) {
-            suggestionList.add(
-              nextGuess,
-            ); //  note the first going in here as well
+            suggestionList.add(nextGuess); //  note the first going in here as well
           } else {
             break;
           }
           count++;
-          if (count >= 125) break; //  limit suggestions
+          if (count >= 25) break; //  limit suggestions
         }
         assert(suggestionList.isNotEmpty);
         logger.log(_logGuessSuggestions, 'best guess: $guess');
         if (suggestionList.length > 1) {
-          logger.log(
-            _logGuessSuggestions,
-            'suggestions: ${suggestionList.length}',
-          );
+          logger.log(_logGuessSuggestions, 'suggestions: ${suggestionList.length}');
         }
       }
     }
@@ -860,7 +832,6 @@ class _ImprovState extends State<Improv> {
     _computeSelectedProgression();
 
     _checkSong();
-    FocusScope.of(context).requestFocus(improvEntryFocusNode);
   }
 
   void _computeSelectedProgression() {
@@ -881,14 +852,8 @@ class _ImprovState extends State<Improv> {
       'progression: $_selectedProgression: ${progression.map((e) => e.halfStep)}'
       ', mode:  $_selectedMode',
     );
-    logger.log(
-      _logProgression,
-      '     mode: ${_selectedMode.chordComponents.map((e) => e.halfSteps)}',
-    );
-    logger.log(
-      _logProgression,
-      '     diatonics: ${_selectedMode.diatonics.map((e) => e.halfStep)}',
-    );
+    logger.log(_logProgression, '     mode: ${_selectedMode.chordComponents.map((e) => e.halfSteps)}');
+    logger.log(_logProgression, '     diatonics: ${_selectedMode.diatonics.map((e) => e.halfStep)}');
     logger.log(
       _logProgression,
       '     progression: ${progression.map((e) => e.halfStep % MusicConstants.halfStepsPerOctave)}',
@@ -901,18 +866,11 @@ class _ImprovState extends State<Improv> {
     for (Diatonic diatonic in progression) {
       if (sb.isNotEmpty) sb.write(' ');
 
-      sb.write(
-        getModeTriad(
-          _selectedKey,
-          _selectedMode,
-          diatonic.scaleOffset,
-        ).asFlat().toMarkup(),
-      );
+      sb.write(getModeTriad(_selectedKey, _selectedMode, diatonic.scaleOffset).asFlat().toMarkup());
     }
-    if (sb.isNotEmpty) {
-      improvEntryController.text = sb.toString();
-      _checkSong();
-    }
+
+    _setImprovEntry(sb.toString());
+    _checkSong();
   }
 
   void _computePentatonics() {
@@ -950,9 +908,7 @@ class _ImprovState extends State<Improv> {
 
       for (ScaleNote scaleNote in chord.scaleChord.chordNotes(_selectedKey)) {
         int r =
-            (MusicConstants.halfStepsPerOctave +
-                scaleNote.halfStep -
-                _selectedKey.halfStep) %
+            (MusicConstants.halfStepsPerOctave + scaleNote.halfStep - _selectedKey.halfStep) %
             MusicConstants.halfStepsPerOctave;
         // logger.log(_logNotes, '     $r: scaleNote: $scaleNote');
         _scaleNoteGrid.set(r, c, scaleNote.asFlat());
@@ -964,19 +920,14 @@ class _ImprovState extends State<Improv> {
   bool _checkSong() {
     try {
       logger.log(_logTextEntry, 'checkSong: "${improvEntryController.text}"');
-      MarkedString markedString = MarkedString(
-        SongBase.entryToUppercase(improvEntryController.text),
-      );
+      MarkedString markedString = MarkedString(SongBase.entryToUppercase(improvEntryController.text));
       _improvPhrase = Phrase.parse(markedString, 0, _beatsPerBar, null);
-      logger.log(
-        _logTextEntry,
-        'phrase: $_improvPhrase, markedString: "$markedString"',
-      );
+      logger.log(_logTextEntry, 'phrase: $_improvPhrase, markedString: "$markedString"');
       isValidSong = markedString.isEmpty;
 
       if (isValidSong) {
         app.clearMessage();
-        improvEntryController.text = _improvPhrase.toString();
+        _setImprovEntry(_improvPhrase.toString());
         _lastEntry = _improvPhrase.toString();
       } else {
         app.errorMessage('not understood: "$markedString"');
@@ -989,6 +940,19 @@ class _ImprovState extends State<Improv> {
     return isValidSong;
   }
 
+  void _setImprovEntry(String newText) {
+    String cleanText = newText
+        .replaceAll(',', '') //  why does flutter assume number input?
+        .replaceAll('  ', ' ') //  too simplistic?
+        .trim();
+    if (cleanText != improvEntryController.text) {
+      improvEntryController.value = TextEditingValue(
+        text: cleanText,
+        selection: TextSelection.collapsed(offset: cleanText.length), //  end of input
+      );
+    }
+  }
+
   bool isValidSong = false;
   List<ProgressionGuessResult> suggestionList = [];
 
@@ -997,9 +961,7 @@ class _ImprovState extends State<Improv> {
   TextEditingController progEntryController = TextEditingController(text: '');
   FocusNode progEntryFocusNode = FocusNode();
 
-  TextEditingController improvEntryController = TextEditingController(
-    text: _lastEntry,
-  );
+  TextEditingController improvEntryController = TextEditingController(text: _lastEntry);
   FocusNode improvEntryFocusNode = FocusNode();
 
   List<DropdownMenuItem<musical_key.MajorKey>> _keyDropDownMenuList = [];
@@ -1017,16 +979,10 @@ class ImprovPainter extends CustomPainter {
     final brush = Paint()
       ..style = PaintingStyle.fill
       ..strokeWidth = 3;
-    const double radius = _measureWidth / 3;
 
-    const double xOff = 50;
-    const double pentatonicOff = xOff;
-    const double scaleOff = xOff + _measureWidth / 2;
-    // const double chordXOff = scaleOff + _measureWidth / 2;
-    const double yOff = 30;
-    bool repeatRequired =
-        _chordCols.isNotEmpty &&
-        _chordCols.first?.scaleChord != _chordCols.last?.scaleChord;
+    const double xOff = 0;
+    const double yOff = _rowHeight;
+    bool repeatRequired = _chordCols.isNotEmpty && _chordCols.first?.scaleChord != _chordCols.last?.scaleChord;
 
     //  gather all notes in the current key and mode
     _currentNotes = getModeScaleNotes(_selectedKey, _selectedMode);
@@ -1039,10 +995,7 @@ class ImprovPainter extends CustomPainter {
         continue;
       }
 
-      final Offset offset = Offset(
-        xOff + _measureWidth + 2 * radius + c * _measureWidth,
-        _defaultChordFontSize,
-      );
+      final Offset offset = Offset(xOff + (0.5 + c) * _measureWidth, _defaultChordFontSize);
       _textPaint(
         canvas,
         size,
@@ -1056,100 +1009,28 @@ class ImprovPainter extends CustomPainter {
         centered: true,
       );
     }
-    {
-      final Offset offset = Offset(scaleOff, _defaultChordFontSize);
-      _textPaint(canvas, size, '+scale', offset, centered: true);
-    }
-    {
-      final Offset offset = Offset(pentatonicOff, _defaultChordFontSize);
-      _textPaint(canvas, size, 'penta\ntonic', offset, centered: true);
-    }
+
     if (repeatRequired) {
-      final Offset offset = Offset(
-        xOff + 2 * radius + (_chordCols.length + 1) * _measureWidth,
-        _defaultChordFontSize,
-      );
+      final Offset offset = Offset(xOff + _chordCols.length * _measureWidth + _measureWidth / 2, _defaultChordFontSize);
       _textPaint(canvas, size, 'repeat', offset, centered: true);
     }
 
     logger.log(_logNotes, 'key: $_selectedKey, mode: $_selectedMode');
-
-    //  left side pentatonic scale
-    {
-      for (final ChordComponent component
-          in (_selectedMode.isMajor
-                  ? PentatonicScale.major
-                  : PentatonicScale.minor)
-              .degrees) {
-        final ScaleNote scaleNote = _selectedKey
-            .getKeyScaleNoteByHalfStep(component.halfSteps)
-            .asFlat();
-        Offset offset = Offset(
-          pentatonicOff,
-          yOff +
-              (MusicConstants.halfStepsPerOctave + 1 - component.halfSteps) *
-                  _rowHeight,
-        );
-        brush.color =
-            _scaleNoteColors[scaleNote.halfStep %
-                MusicConstants.halfStepsPerOctave];
-        canvas.drawCircle(offset, 0.5 * radius, brush);
-        _textPaint(
-          canvas,
-          size,
-          '${component.scaleNumber} $scaleNote',
-          offset,
-          centered: true,
-        );
-      }
-    }
-
-    //  left side scale additions
-    //  don't include pentatonics
-    {
-      PentatonicScale pentatonicScale = _selectedMode.isMajor
-          ? PentatonicScale.major
-          : PentatonicScale.minor;
-      for (final ChordComponent component in _selectedMode.chordComponents) {
-        if (pentatonicScale.degrees.contains(component)) continue;
-
-        final ScaleNote scaleNote = _selectedKey.getKeyScaleNoteByHalfStep(
-          component.halfSteps,
-        );
-        Offset offset = Offset(
-          scaleOff,
-          yOff +
-              (MusicConstants.halfStepsPerOctave + 1 - component.halfSteps) *
-                  _rowHeight,
-        );
-        brush.color =
-            _scaleNoteColors[scaleNote.halfStep %
-                MusicConstants.halfStepsPerOctave];
-        canvas.drawCircle(offset, 0.5 * radius, brush);
-        _textPaint(
-          canvas,
-          size,
-          '${component.scaleNumber} $scaleNote',
-          offset,
-          centered: true,
-        );
-      }
-    }
 
     //  measure background containers
     {
       Paint paint = Paint()..color = Colors.black12;
       int m = 0;
       for (Measure measure in _improvPhrase.measures) {
-        final left = xOff + _measureWidth * (m + 1);
-        final top = yOff + radius / 2;
+        final left = xOff + _measureWidth * m;
+        final top = yOff;
         RRect rRect = RRect.fromLTRBXY(
           left,
           top,
-          left + _measureWidth * measure.chords.length + radius / 2,
-          top + _rowHeight * (MusicConstants.halfStepsPerOctave + 2),
-          radius,
-          radius,
+          left + _measureWidth * measure.chords.length,
+          top + _rowHeight * (MusicConstants.halfStepsPerOctave + 2) + _rowHeight / 2,
+          _radius,
+          _radius,
         );
         canvas.drawRRect(rRect, paint);
         m += measure.chords.length;
@@ -1163,14 +1044,10 @@ class ImprovPainter extends CustomPainter {
         ScaleNote? scaleNote = _scaleNoteGrid.get(r, c);
         if (scaleNote != null) {
           final Offset offset = Offset(
-            xOff + _measureWidth + radius + c * _measureWidth + radius,
-            yOff +
-                (MusicConstants.halfStepsPerOctave - r) * _rowHeight +
-                radius,
+            xOff + (0.5 + c) * _measureWidth,
+            yOff + (MusicConstants.halfStepsPerOctave - r) * _rowHeight + _radius,
           );
-          brush.color =
-              _scaleNoteColors[scaleNote.halfStep %
-                  MusicConstants.halfStepsPerOctave];
+          brush.color = _scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
 
           //  find the next use of the scale note
           {
@@ -1181,8 +1058,7 @@ class ImprovPainter extends CustomPainter {
               }
             }
 
-            final nextX =
-                radius + nextC * _measureWidth + radius; //  loop to the first
+            final nextX = nextC * _measureWidth; //  loop to the first
             if (nextC == _chordCols.length) {
               if (_chordCols.first?.scaleChord == _chordCols.last?.scaleChord) {
                 break;
@@ -1190,21 +1066,14 @@ class ImprovPainter extends CustomPainter {
               nextC = 0;
             }
 
-            for (
-              int nextR = 0;
-              nextR < MusicConstants.halfStepsPerOctave;
-              nextR++
-            ) {
+            for (int nextR = 0; nextR < MusicConstants.halfStepsPerOctave; nextR++) {
               ScaleNote? nextScaleNote = _scaleNoteGrid.get(nextR, nextC);
               if (scaleNote == nextScaleNote) {
                 canvas.drawLine(
                   offset,
                   Offset(
-                    xOff + _measureWidth + nextX,
-                    yOff +
-                        (MusicConstants.halfStepsPerOctave - nextR) *
-                            _rowHeight +
-                        radius,
+                    xOff + nextX + _measureWidth / 2,
+                    yOff + (MusicConstants.halfStepsPerOctave - nextR) * _rowHeight + _radius,
                   ),
                   brush,
                 );
@@ -1221,26 +1090,18 @@ class ImprovPainter extends CustomPainter {
         ScaleNote? scaleNote = _scaleNoteGrid.get(r, c);
         if (scaleNote != null) {
           final Offset offset = Offset(
-            xOff +
-                _measureWidth +
-                radius +
-                c * _measureWidth +
-                _measureWidth / 4,
-            yOff +
-                (MusicConstants.halfStepsPerOctave - r) * _rowHeight +
-                radius,
+            xOff + c * _measureWidth + _measureWidth / 2,
+            yOff + (MusicConstants.halfStepsPerOctave - r) * _rowHeight + _radius,
           );
 
           //  highlight notes not in the current mode
           if (!_currentNotes.contains(scaleNote)) {
             brush.color = Colors.black54;
-            canvas.drawCircle(offset, radius * 1.3, brush);
+            canvas.drawCircle(offset, _radius * 1.3, brush);
           }
 
-          brush.color =
-              _scaleNoteColors[scaleNote.halfStep %
-                  MusicConstants.halfStepsPerOctave];
-          canvas.drawCircle(offset, radius, brush);
+          brush.color = _scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
+          canvas.drawCircle(offset, _radius, brush);
 
           _textPaint(
             canvas,
@@ -1265,19 +1126,11 @@ class ImprovPainter extends CustomPainter {
         ScaleNote? scaleNote = _scaleNoteGrid.get(r, c);
         if (scaleNote != null) {
           final Offset offset = Offset(
-            xOff +
-                _measureWidth +
-                radius +
-                _chordCols.length * _measureWidth +
-                radius,
-            yOff +
-                (MusicConstants.halfStepsPerOctave - r) * _rowHeight +
-                radius,
+            xOff + _chordCols.length * _measureWidth + _measureWidth / 2,
+            yOff + (MusicConstants.halfStepsPerOctave - r) * _rowHeight + _radius,
           );
-          brush.color =
-              _scaleNoteColors[scaleNote.halfStep %
-                  MusicConstants.halfStepsPerOctave];
-          canvas.drawCircle(offset, 0.5 * radius, brush);
+          brush.color = _scaleNoteColors[scaleNote.halfStep % MusicConstants.halfStepsPerOctave];
+          canvas.drawCircle(offset, 0.5 * _radius, brush);
         }
       }
     }
@@ -1293,11 +1146,7 @@ class ImprovPainter extends CustomPainter {
     Size size,
     String text,
     Offset offset, {
-    TextStyle textStyle = const TextStyle(
-      color: Colors.black,
-      fontSize: _defaultChordFontSize,
-      fontWeight: FontWeight.bold,
-    ),
+    TextStyle textStyle = _pentatonicTitleStyle,
     bool centered = false,
   }) {
     final textSpan = TextSpan(text: text, style: textStyle);
@@ -1315,10 +1164,7 @@ class ImprovPainter extends CustomPainter {
 
     textPainter.paint(
       canvas,
-      offset -
-          (centered
-              ? Offset(textPainter.width / 2, textPainter.height / 2)
-              : Offset.zero),
+      offset - (centered ? Offset(textPainter.width / 2, textPainter.height / 2) : Offset.zero),
     );
   }
 }
@@ -1328,11 +1174,7 @@ class DiatonicOrMeasure {
     assert((isDiatonic && isMeasure) == false); //  only one!
   }
 
-  static List<DiatonicOrMeasure> parse(
-    musical_key.MajorKey key,
-    Mode mode,
-    String s,
-  ) {
+  static List<DiatonicOrMeasure> parse(musical_key.MajorKey key, Mode mode, String s) {
     const beats = 4;
     List<DiatonicOrMeasure> ret = [];
 

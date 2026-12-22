@@ -159,6 +159,7 @@ ElevatedButton appButton(
   required VoidCallback? onPressed,
   Color? backgroundColor,
   double? fontSize,
+  TextStyle? style,
   dynamic value,
 }) {
   var voidCallback = onPressed == null
@@ -176,7 +177,7 @@ ElevatedButton appButton(
     ),
     child: Text(
       commandName,
-      style: TextStyle(fontSize: fontSize ?? app.screenInfo.fontSize, backgroundColor: buttonBackgroundColor),
+      style: style ?? TextStyle(fontSize: fontSize ?? app.screenInfo.fontSize, backgroundColor: buttonBackgroundColor),
     ),
   );
 }

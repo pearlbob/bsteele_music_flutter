@@ -310,8 +310,6 @@ class BSteeleMusicApp extends StatelessWidget {
   Widget build(BuildContext context) {
     logger.i('main: build()');
 
-    const mainList = 'mainList';
-
     return MultiProvider(
       providers: [
         //  has to be a widget level above it's use
@@ -325,12 +323,12 @@ class BSteeleMusicApp extends StatelessWidget {
 
           // Start the app with the '/' named route. In this case, the app starts
           // on the FirstScreen widget.
-          initialRoute: mainList,
+          home: const MyHomePage(title: 'bsteeleMusicApp'),
           routes: {
             // When navigating to the '/' route, build the FirstScreen widget.
             // '/': (context) => BSteeleMusicApp(),
             // When navigating to the '/second' route, build the SecondScreen widget.
-            mainList: (context) => const MyHomePage(title: 'bsteeleMusicApp'),
+            // mainList: (context) => const MyHomePage(title: 'bsteeleMusicApp'),
             Player.routeName: playerPageRoute.builder,
             // Leader.routeName: leaderPageRoute.builder,
             Options.routeName: (context) => const Options(),

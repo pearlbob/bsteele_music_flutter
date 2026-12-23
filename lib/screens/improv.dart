@@ -378,6 +378,8 @@ class _ImprovState extends State<Improv> {
       }
     }
 
+    const scaleTitleFraction = 0.125;
+
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: appWidgetHelper.appBar(
@@ -615,17 +617,19 @@ class _ImprovState extends State<Improv> {
                   child: Row(
                     children: [
                       Container(
-                        width: app.screenInfo.mediaWidth * 0.1,
+                        width: app.screenInfo.mediaWidth * scaleTitleFraction,
                         height: 16 * _rowHeight,
                         child: Column(
                           children: [
                             Container(
-                              width: app.screenInfo.mediaWidth * 0.10,
+                              // color: Colors.amber,
+                              width: app.screenInfo.mediaWidth * scaleTitleFraction,
                               height: 1.4 * _rowHeight,
                               child: Center(child: Text('Pentatonic + scale', style: _pentatonicTitleStyle)),
                             ),
                             Container(
-                              width: app.screenInfo.mediaWidth * 0.10,
+                              // color: Colors.cyan,
+                              width: app.screenInfo.mediaWidth * scaleTitleFraction,
                               height: 14 * _rowHeight,
                               child: Stack(
                                 children: List.generate(MusicConstants.halfStepsPerOctave, (index) {
@@ -680,7 +684,10 @@ class _ImprovState extends State<Improv> {
                       ),
 
                       CustomPaint(
-                        size: Size(app.screenInfo.mediaWidth * 0.9, 16 * _rowHeight), // Specify the canvas boundaries
+                        size: Size(
+                          app.screenInfo.mediaWidth * (1 - scaleTitleFraction),
+                          16 * _rowHeight,
+                        ), // Specify the canvas boundaries
                         painter: ImprovPainter(),
                       ),
                     ],
